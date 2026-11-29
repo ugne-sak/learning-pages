@@ -15,6 +15,14 @@
       "updated": "2026-11-29",
       "artifact_url": "https://claude.ai/artifact/K24K3do9AkJhyMEbuZYUCM",
       "session": ""
+    },
+    {
+      "slug": "authn-authz",
+      "title": "Authentication and authorization, from first principles",
+      "description": "Passwords, sessions and cookies, tokens and JWT, authorization models, OAuth 2.0, OpenID Connect, app registration and Entra ID, through one payroll example.",
+      "updated": "2026-11-29",
+      "artifact_url": "https://claude.ai/artifact/Eju58jvXdG1YNyy8YAmxtR",
+      "session": ""
     }
   ]
 }
