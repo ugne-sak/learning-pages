@@ -10,7 +10,7 @@ Explainer pages on topics I've studied, each a single self-contained HTML page.
 - [Agent runtime](https://ugne-sak.github.io/learning-pages/pages/agent-runtime/): How a simple agent loop grows into a runtime.
 - [Data systems](https://ugne-sak.github.io/learning-pages/pages/data-systems/): Databases, warehouses, data lakes and lakehouses.
 - [Authentication and authorization](https://ugne-sak.github.io/learning-pages/pages/authn-authz/): How apps check who you are and what you may do.
-- [Programming languages](https://ugne-sak.github.io/learning-pages/pages/language-lines/): A transit map of programming languages since 1950.
+- [Programming languages](https://ugne-sak.github.io/learning-pages/pages/programming-languages/): A transit map of programming languages since 1950.
 <!-- pages:end -->
 
 ## How I work on pages
