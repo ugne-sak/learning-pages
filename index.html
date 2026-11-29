@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning pages</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #faf9f7; --fg: #1d1c1a; --muted: #6b6862; --line: #e4e1db; --card: #ffffff; --accent: #2f5d8a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161615; --fg: #ecebe8; --muted: #9a978f; --line: #2c2b29; --card: #1e1e1c; --accent: #8cb4dc; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 64px 24px; }
+  h1 { font-size: 2rem; letter-spacing: -0.02em; margin: 0 0 8px; }
+  .lede { color: var(--muted); margin: 0 0 40px; }
+  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+  a.card { display: block; padding: 18px 20px; background: var(--card); border: 1px solid var(--line);
+           border-radius: 10px; color: inherit; text-decoration: none; transition: border-color .15s; }
+  a.card:hover, a.card:focus-visible { border-color: var(--accent); }
+  .title { font-weight: 600; color: var(--accent); }
+  .desc { margin-top: 4px; }
+  .meta { margin-top: 6px; font-size: .85rem; color: var(--muted); }
+  .empty { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Learning pages</h1>
+  <p class="lede">Explainers on topics I've studied, one page per topic.</p>
+  <ul id="pages"><li class="empty">Loading…</li></ul>
+</main>
+<script>
+  const list = document.getElementById('pages');
+  fetch('pages.json')
+    .then(r => r.json())
+    .then(({ pages }) => {
+      if (!pages.length) { list.innerHTML = '<li class="empty">No pages yet.</li>'; return; }
+      list.replaceChildren(...pages
+        .sort((a, b) => (b.updated || '').localeCompare(a.updated || ''))
+        .map(p => {
+          const li = document.createElement('li');
+          const a = Object.assign(document.createElement('a'), { className: 'card', href: `pages/${p.slug}/` });
+          const add = (cls, text) => { if (!text) return; const d = document.createElement('div'); d.className = cls; d.textContent = text; a.append(d); };
+          add('title', p.title);
+          add('desc', p.description);
+          add('meta', p.updated && `Updated ${p.updated}`);
+          li.append(a);
+          return li;
+        }));
+    })
+    .catch(() => { list.innerHTML = '<li class="empty">Could not load pages.json.</li>'; });
+</script>
+</body>
+</html>
