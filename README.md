@@ -28,7 +28,10 @@ The repo never changes on its own. Only the publisher puts pages online.
 1. **[Chat]** Open the page's chat in the **learning pages** Project, e.g. `page - Agent runtime` (each page's chat name is `session` in [`pages.json`](pages.json)).
    Can't find it? Open the page's `artifact_url` from [`pages.json`](pages.json) instead.
 2. **[Chat]** Make your changes until the artifact looks right.
-3. **[Code]** In the publisher session, say **"republish"** plus the page's name, as you'd say it, for example "republish Agent runtime" or "republish the auth page". Pasting the artifact link works too.
+3. **[Code]** In the publisher session, say **"republish"** plus the page's name, as you'd say it, for example "republish Agent runtime" or "republish the auth page". Pasting the artifact link works too. What happens:
+   - finds the page's `artifact_url` in `pages.json`
+   - reads the latest artifact, through your claude.ai account
+   - saves it to the repo and pushes; GitHub Pages puts it online
 4. **[Browser]** After about a minute, check the live page.
 
 Old chat too long and slow? **[Chat]** Start a fresh chat in the Project, paste the artifact link, and ask it to keep editing that artifact.
