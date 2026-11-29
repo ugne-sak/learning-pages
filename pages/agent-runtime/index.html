@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From Agent Loop to Agent Runtime</title>
+<style>
+/* Matches "What is an agent runtime?": warm paper, white cards, blue = model, green = tool, ink = loop.
+   Lines are 1px and crisp; box corners stay softly rounded. */
+:root {
+  --bg: #f7f6f2; --card: #fff; --fg: #1f1e1b; --muted: #75736c; --line: #cfccc3;
+  --acc: #2f6fdf; --acc-t: #e7effd; --ok: #2e8b57; --ok-t: #e6f2ea; --sys-t: #eeece6; --bad: #d1453b; --bad-t: #fbe9e7; --so: #d9731a; --so-t: #fdf0e4; --ua: #7a4fc4; --ua-t: #f1ebfb; --ub: #c23f86; --ub-t: #fbe9f2;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161615; --card: #1f1f1d; --fg: #ecebe6; --muted: #9c9a93; --line: #4a4841;
+    --acc: #6b9dff; --acc-t: #1f2c47; --ok: #5cc28a; --ok-t: #1b3226; --sys-t: #262523; --bad: #ff6b5e; --bad-t: #3a1f1c; --so: #f0a15a; --so-t: #36261a; --ua: #b590f2; --ua-t: #2a2140; --ub: #f08cc0; --ub-t: #3a1d2c; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161615; --card: #1f1f1d; --fg: #ecebe6; --muted: #9c9a93; --line: #4a4841;
+  --acc: #6b9dff; --acc-t: #1f2c47; --ok: #5cc28a; --ok-t: #1b3226; --sys-t: #262523; --bad: #ff6b5e; --bad-t: #3a1f1c; --ua: #b590f2; --ua-t: #2a2140; --ub: #f08cc0; --ub-t: #3a1d2c; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.5 var(--sans); }
+main { max-width: 1240px; margin: 0 auto; padding: 28px 16px 32px; display: grid; gap: 14px; }
+h1 { margin: 0; font-size: 28px; line-height: 1.2; font-weight: 700; text-align: center; }
+h1 span { color: inherit; }
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+#caption { flex: 1 1 320px; margin: 0; font-size: 15px; min-height: 3em; display: flex; align-items: center; }
+.nav { display: flex; align-items: center; gap: 12px; }
+.count { font: 13px/1 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.btns { display: flex; gap: 8px; }
+button { font: 14px/1 var(--sans); padding: 8px 14px; border-radius: 5px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--muted); }
+button.primary { background: var(--acc); border-color: var(--acc); color: #fff; }
+button.primary:hover:not(:disabled) { border-color: var(--acc); filter: brightness(1.06); }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, summary:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 290px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; }
+.pane { padding: 20px; }
+.pane + .pane { border-left: 1px solid var(--line); }
+.label { margin: 0 0 8px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); }
+.tabs button { border: 0; border-radius: 0; background: none; padding: 8px 14px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs button:hover:not(:disabled) { color: var(--fg); }
+.tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--acc); font-weight: 600; }
+.layout.one { grid-template-columns: 1fr; background: none; border: 0; }
+.layout.one .pane { padding: 8px 0 0; }
+.layout.one svg { max-width: 460px; max-height: none; }
+.hd:not(.loop):not(.m):not(.t) { fill: var(--card); }
+#v-loop { background: none; border: 0; gap: 20px; grid-template-columns: minmax(0, 1fr) 330px; }
+#v-loop .pane { padding: 0; }
+#v-loop .pane + .pane { border: 0; background: none; padding: 0; }
+#v-loop .ctx .inner { inset: 0; }
+#v-loop .tag { fill: var(--bg); }
+.controls.static .nav { display: none; }
+
+.lb.st { text-anchor: start; }
+.selfloop { fill: none; stroke: var(--acc); stroke-width: 1; shape-rendering: crispEdges; }
+
+/* diagram */
+svg { width: 100%; max-width: 680px; max-height: calc(100vh - 220px); height: auto; display: block; margin: 0 auto; color: var(--fg); }
+svg text { font-family: var(--sans); }
+.hd { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+.hd.loop { fill: var(--fg); stroke: var(--fg); }
+.hd.m { fill: var(--acc-t); stroke: var(--acc); }
+.hd.t { fill: var(--ok-t); stroke: var(--ok); }
+.hdt { font-size: 13px; font-weight: 600; fill: var(--fg); text-anchor: middle; }
+.hdt.loop { fill: var(--card); }
+.hdt.m { fill: var(--acc); }
+.hdt.t { fill: var(--ok); }
+.life { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 3; shape-rendering: crispEdges; }
+.ar { stroke: var(--fg); stroke-width: 1; fill: none; shape-rendering: crispEdges; }
+.ar.m { stroke: var(--acc); }
+.ar.t { stroke: var(--ok); }
+.tip { fill: var(--fg); }
+.tip.m { fill: var(--acc); }
+.tip.t { fill: var(--ok); }
+.lb { font-family: var(--mono) !important; font-size: 11px; fill: var(--fg); text-anchor: middle; }
+.lb.m { fill: var(--acc); }
+.lb.t { fill: var(--ok); }
+.lb.dim { fill: var(--muted); }
+.bar { shape-rendering: crispEdges; }
+.bar.loop { fill: var(--fg); }
+.bar.m { fill: var(--acc); }
+.bar.t { fill: var(--ok); }
+.fr { fill: none; stroke: var(--line); stroke-width: 1; stroke-dasharray: 4 3; }
+.fr.llm { stroke: var(--acc); stroke-dasharray: none; }
+.tag { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.tag.llm { fill: var(--acc); stroke: var(--acc); }
+.tagt { font-family: var(--mono) !important; font-size: 10px; fill: var(--muted); text-anchor: end; }
+.tagt.llm { fill: #fff; }
+[data-step] { transition: opacity .3s ease; }
+[data-step].ghost { opacity: .1; }
+
+/* context */
+.ctx { position: relative; }
+.ctx .inner { position: absolute; inset: 20px; display: flex; flex-direction: column; }
+#ctx { list-style: none; margin: 0; padding: 0; flex: 1; overflow-y: auto; scrollbar-width: thin; display: grid; gap: 4px; align-content: start; }
+.blk { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; display: grid; gap: 1px; transition: opacity .3s, border-color .3s; }
+.blk .r { font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.blk .t { font: 12.5px/1.45 var(--mono); overflow-wrap: anywhere; }
+.blk.sys { background: var(--sys-t); }
+.blk.sys .t { color: var(--muted); }
+.blk.user .r { color: var(--fg); font-weight: 600; }
+.blk.asst { background: var(--acc-t); border-color: color-mix(in srgb, var(--acc) 30%, transparent); }
+.blk.asst .r { color: var(--acc); }
+.blk.res { background: var(--ok-t); border-color: color-mix(in srgb, var(--ok) 30%, transparent); }
+.blk.res .r { color: var(--ok); }
+.blk.ghost { opacity: .3; }
+.blk.user.new { border-color: var(--fg); }
+.blk.asst.new { border-color: var(--acc); }
+.blk.res.new { border-color: var(--ok); }
+
+/* code: light IDE theme (GitHub Light), dark variant in dark mode */
+details { margin-top: 4px; }
+summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 7px 12px; font-size: 14px; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 5px; }
+summary:hover { border-color: var(--muted); }
+summary::-webkit-details-marker { display: none; }
+summary .hide { display: none; }
+details[open] summary .show { display: none; }
+details[open] summary .hide { display: inline; }
+summary::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+details[open] summary::after { transform: translateY(1px) rotate(-135deg); }
+.codewrap { padding: 0; }
+pre {
+  --c-fg: #e6edf3; --c-k: #ff7b72; --c-f: #d2a8ff; --c-s: #a5d6ff; --c-c: #8b949e; --c-n: #79c0ff;
+  margin: 0; background: #1e1e1e; color: var(--c-fg); border: 1px solid #2d2d2d; border-radius: 6px;
+  padding: 14px 0; font: 13px/1.65 var(--mono); overflow: auto;
+}
+pre .ln { display: block; padding: 0 18px; white-space: pre; }
+pre .k { color: var(--c-k); }
+pre .d { color: var(--c-k); }
+pre .f { color: var(--c-f); }
+pre .v { color: var(--c-fg); }
+pre .s { color: var(--c-s); }
+pre .c { color: var(--c-c); font-style: italic; }
+pre .cn { color: var(--c-n); }
+
+@media (max-width: 760px) {
+  #v-loop { grid-template-columns: 1fr; }
+  .layout { grid-template-columns: 1fr; }
+  .pane + .pane { border-left: 0; border-top: 1px solid var(--line); }
+  #v-loop .pane + .pane { border: 0; }
+  .ctx .inner { position: static; }
+}
+@media (prefers-reduced-motion: reduce) { [data-step], .blk { transition: none; } }
+
+/* page sections */
+main { gap: 0; }
+.top { display: grid; gap: 6px; text-align: center; justify-items: center; margin-bottom: 8px; }
+.top .lead { text-align: center; text-wrap: balance; }
+.section { display: grid; gap: 14px; margin-top: 44px; }
+.section:first-of-type { margin-top: 24px; }
+h2 { margin: 0; font-size: 21px; line-height: 1.25; display: flex; align-items: baseline; gap: 10px; }
+h2 .n { font: 13px/1 var(--mono); color: var(--muted); }
+.lead { margin: 0; color: var(--muted); max-width: 72ch; font-size: 15px; }
+.sub-h { margin: 56px 0 0; font-size: 16px; }
+
+/* section 2: small multiples */
+.breaks { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 28px; }
+.brk { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 8px; align-content: start; }
+.brk h3 { margin: 0; font-size: 15px; display: flex; gap: 8px; align-items: center; }
+.brk p { margin: 0; font-size: 14px; color: var(--muted); }
+.brk .need { color: var(--fg); font-size: 14px; }
+.brk .need b { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--bad); font-weight: 600; margin-right: 8px; }
+.badge { display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--fg); color: var(--bg); font: 600 11px/1 var(--sans); }
+svg.mini, svg.arch, svg.seq { max-height: none; margin: 0; }
+svg.mini { max-width: 100%; }
+svg.arch { max-width: 860px; margin: 8px auto 0; }
+svg.seq { max-width: 680px; margin: 4px auto 0; }
+.hdt.sm { font-size: 11px; }
+.ar.bad { stroke: var(--bad); }
+.ar.dash { stroke-dasharray: 4 3; }
+.tip.bad { fill: var(--bad); }
+.lb.bad { fill: var(--bad); }
+.x { stroke: var(--bad); stroke-width: 1.6; fill: none; }
+.hd.ev { fill: none; stroke: var(--muted); stroke-dasharray: 3 3; }
+.hd.bad { fill: var(--bad-t); stroke: var(--bad); }
+.hdt.bad { fill: var(--bad); }
+.bar.badbar { fill: var(--bad); }
+.bar.api { fill: var(--muted); }
+.wait { fill: none; stroke: var(--bad); stroke-dasharray: 3 2; }
+
+/* section 3 */
+.figure { display: grid; }
+.frame-rt { fill: none; stroke: var(--fg); stroke-width: 1; }
+.rt-kind { font-size: 13px; font-weight: 400; color: var(--muted); margin-left: 10px; letter-spacing: 0; }
+.rt-kind:empty { display: none; }
+.rt-title { font-size: 13px; font-weight: 600; fill: var(--fg); }
+.hd.rt { fill: var(--sys-t); stroke: var(--fg); }
+.hd.st { fill: var(--sys-t); stroke: var(--line); }
+.sub { font-size: 10px; fill: var(--muted); text-anchor: middle; }
+.sub.inv { fill: #b9b6ae; }
+.bdg circle { fill: var(--fg); }
+.bdg text { fill: var(--bg); font-size: 10px; font-weight: 600; text-anchor: middle; }
+.gap { fill: var(--sys-t); stroke: none; }
+.fixes { display: grid; gap: 10px; max-width: 860px; margin: 6px auto 0; width: 100%; }
+.fix { display: grid; grid-template-columns: 18px 150px 1fr; gap: 12px; font-size: 14px; align-items: baseline; padding-top: 10px; border-top: 1px solid var(--line); }
+.fix strong { font-weight: 600; }
+.fix span:last-child { color: var(--muted); }
+.def { margin: 22px 0 0; padding-top: 16px; border-top: 1px solid var(--line); font-size: 16px; max-width: 80ch; }
+@media (max-width: 640px) { .fix { grid-template-columns: 18px 1fr; } .fix span:last-child { grid-column: 2; } }
+
+/* Simple <-> Detailed: one diagram that grows */
+#v-loop { transition: grid-template-columns .9s cubic-bezier(.65,0,.35,1), gap .9s cubic-bezier(.65,0,.35,1); }
+#v-loop.is-simple { grid-template-columns: minmax(0, 1fr) 0px; gap: 0; }
+#v-loop .ctx { overflow: hidden; transition: opacity .4s ease; }
+#v-loop.is-simple .ctx { opacity: 0; pointer-events: none; }
+#v-loop.is-detailed .ctx { opacity: 1; transition: opacity .5s ease .7s; }
+#loopsvg.animating [data-step] { transition: none; }
+#loopsvg { max-width: 100%; max-height: none; margin: 0 auto; display: block; }
+@media (max-width: 760px) {
+  #v-loop.is-simple .ctx { display: none; }
+}
+
+/* section 2 as tabs */
+.brk-tabs { flex-wrap: wrap; }
+.brk-tabs button { flex: 1 1 0; justify-content: center; white-space: nowrap; }
+@media (max-width: 820px) { .brk-tabs button { flex: 0 0 auto; } }
+.brk-tabs button { display: inline-flex; align-items: center; gap: 7px; }
+.brk-tabs button .badge { width: 16px; height: 16px; font-size: 10px; background: var(--muted); }
+.brk-tabs button[aria-selected="true"] .badge { background: var(--fg); }
+.brk-panel { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 36px; align-items: center; padding-top: 18px; }
+.brk-panel[hidden] { display: none; }
+.brk-fig svg.big { width: 100%; max-width: 560px; max-height: none; margin: 0; display: block; }
+.brk-text { display: grid; gap: 10px; align-content: start; }
+.brk-text h3 { margin: 0; font-size: 17px; }
+.brk-text p { margin: 0; font-size: 15px; color: var(--muted); }
+.brk-text .need { color: var(--fg); padding-top: 10px; border-top: 1px solid var(--line); }
+.brk-text .need b { display: block; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--bad); font-weight: 600; margin-bottom: 2px; }
+.life.gone { stroke: var(--bad); stroke-opacity: .45; }
+.mem { fill: var(--card); stroke: var(--line); }
+.strike { stroke: var(--bad); stroke-width: 1.2; }
+.zone.neutral { fill: var(--card); fill-opacity: 1; stroke: var(--line); stroke-opacity: 1; }
+.zone-title { font-family: var(--sans); font-size: 9.5px; font-weight: 600; letter-spacing: .08em; fill: var(--bad); fill-opacity: .7; }
+.zone { fill: var(--bad-t); fill-opacity: .55; stroke: var(--bad); stroke-opacity: .5; stroke-dasharray: 4 3; }
+@media (max-width: 820px) { .brk-panel { grid-template-columns: 1fr; gap: 16px; } }
+
+/* runtime walkthrough */
+.rt-controls { margin-top: 4px; }
+.rt-cap { flex: 1 1 320px; margin: 0; font-size: 15px; min-height: 4.5em; display: flex; align-items: center; }
+.grp { font-size: 12px; font-weight: 600; fill: var(--fg); }
+.conn { fill: none; stroke: var(--muted); stroke-opacity: .75; stroke-width: 1.1; shape-rendering: crispEdges; }
+.tip.c { fill: var(--muted); }
+.pool { fill: none; stroke: var(--line); stroke-width: 1; }
+.chip, .row, .slot, .sbx, #ev { transition: fill .3s, stroke .3s; }
+.chip { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.chip.on { fill: var(--fg); stroke: var(--fg); }
+.chipt { font-family: var(--mono); font-size: 11px; font-weight: 600; fill: var(--fg); }
+.chipt.on { fill: var(--card); }
+.row { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.row.r-run { stroke: var(--fg); }
+.row.r-wait { stroke: var(--muted); stroke-dasharray: 3 2; }
+.rowid { font-family: var(--mono); font-size: 11px; font-weight: 600; fill: var(--fg); }
+.rowst { font-family: var(--mono); font-size: 10.5px; fill: var(--muted); }
+.rowst.r-run { fill: var(--fg); }
+.slot { fill: none; stroke: var(--line); stroke-dasharray: 3 3; }
+.slot.busy { fill: var(--fg); stroke: var(--fg); stroke-dasharray: none; }
+.slott { font-size: 10px; fill: var(--muted); }
+.slott.busy { fill: #b9b6ae; }
+.slotchip { fill: var(--card); }
+.slotchipt { font-family: var(--mono); font-size: 10.5px; font-weight: 600; fill: var(--fg); text-anchor: middle; }
+.sbx { fill: none; stroke: var(--line); stroke-dasharray: 3 3; }
+.sbx.active { fill: var(--ok-t); stroke: var(--ok); stroke-dasharray: none; }
+.sbx.paused { fill: var(--sys-t); stroke: var(--line); stroke-dasharray: none; }
+.sbxt { font-family: var(--mono); font-size: 10.5px; fill: var(--muted); }
+.sbxt.active { fill: var(--ok); }
+#ev.on { fill: var(--fg); stroke: var(--fg); stroke-dasharray: none; }
+#evt.on { fill: var(--card); }
+.usage { font-family: var(--mono); font-size: 11px; fill: var(--muted); }
+
+/* runtime: static diagram + explainer */
+.rt-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 36px; align-items: start; margin-top: 6px; }
+.rt-grid svg.arch { width: 100%; max-width: 860px; margin: 0; }
+.comp { cursor: pointer; outline: none; }
+.comp .main { transition: stroke .2s, stroke-width .2s; }
+.comp:hover .main, .comp:focus-visible .main { stroke: var(--muted); }
+.comp.sel .main { stroke: var(--acc); stroke-width: 2; }
+.comp .back { fill: var(--card); }
+.hd.t.back { fill: var(--ok-t); stroke-opacity: .6; }
+.grp.t { fill: var(--ok); }
+.deco { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.deco-t { font-family: var(--mono); font-size: 10.5px; fill: var(--ok); fill-opacity: .8; }
+.rt-info { display: grid; gap: 10px; align-content: start; padding-top: 4px; }
+.rt-hint { margin: 0; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.rt-info h3 { margin: 0; font-size: 17px; }
+#rt-body { display: grid; gap: 8px; }
+#rt-body p { margin: 0; font-size: 15px; color: var(--muted); }
+#rt-fixes { display: grid; gap: 6px; }
+#rt-fixes:empty { display: none; }
+#rt-fixes .lbl { margin: 6px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--bad); font-weight: 600; }
+#rt-fixes p { margin: 0; font-size: 14px; }
+#rt-fixes strong { font-weight: 600; }
+@media (max-width: 900px) { .rt-grid { grid-template-columns: 1fr; gap: 16px; } }
+
+/* one message through the runtime */
+svg.seq.one { max-width: 760px; }
+.loopbrk { fill: none; stroke: var(--acc); stroke-width: 1; }
+/* many users: one colour per user's session */
+svg.seq.multi { max-width: 760px; }
+.hd.ua { fill: var(--ua-t); stroke: var(--ua); }
+.hd.ub { fill: var(--ub-t); stroke: var(--ub); }
+.hdt.ua { fill: var(--ua); }
+.hdt.ub { fill: var(--ub); }
+.ar.ua { stroke: var(--ua); }
+.ar.ub { stroke: var(--ub); }
+.tip.ua { fill: var(--ua); }
+.tip.ub { fill: var(--ub); }
+.lb.ua { fill: var(--ua); }
+.lb.ub { fill: var(--ub); }
+.bar.ua { fill: var(--ua); }
+.bar.ub { fill: var(--ub); }
+
+/* session store: orange everywhere */
+.hd.so { fill: var(--so-t); stroke: var(--so); }
+.hdt.so, .grp.so { fill: var(--so); }
+.ar.so { stroke: var(--so); }
+.tip.so { fill: var(--so); }
+.lb.so, .sub.so { fill: var(--so); }
+.conn.so { stroke: var(--so); stroke-opacity: .9; }
+.deco.so { stroke: var(--so); stroke-opacity: .45; }
+
+/* one message: collapsible loop */
+.one-wrap { display: grid; gap: 10px; justify-items: center; }
+.one-wrap .figure { width: 100%; }
+#onesvg { max-width: 100%; margin: 0 auto; display: block; }
+.expand { display: inline-flex; align-items: center; font: 14px/1 var(--sans); padding: 8px 14px; border-radius: 5px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; justify-self: start; }
+.expand:hover { border-color: var(--muted); }
+.expand .hide { display: none; }
+.expand[aria-expanded="true"] .show { display: none; }
+.expand[aria-expanded="true"] .hide { display: inline; }
+
+.bar.t.job { fill: var(--ok); fill-opacity: .35; }
+
+/* two users, two sessions */
+#twsvg { width: 756px; max-width: 100%; margin: 0 auto; display: block; }
+/* stepping: bars grow down from where they were; everything else fades in just after */
+.tw-step > :not(.bar) { transition: opacity .3s ease; }
+.tw-step:not(.off) > :not(.bar) { transition-delay: .2s; }
+.tw-step.off > :not(.bar) { opacity: 0 !important; }
+.tw-step .bar { transform-box: fill-box; transform-origin: 50% 0; transition: transform var(--dur, .45s) linear var(--d, 0s); }
+.tw-step.off .bar { transition-delay: 0s; transition-duration: .25s; }
+.tw-step.off .bar { transform: scaleY(0); }
+.tw-w2 { transition: opacity .5s ease, transform .5s cubic-bezier(.2,.7,.2,1); }
+.tw-w2.off { opacity: 0; transform: translateX(40px); }
+.tw-controls { margin-top: 4px; }
+@media (prefers-reduced-motion: reduce) { .tw-step > *, .tw-step .bar, .tw-w2 { transition: none !important; } }
+
+.tw-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 36px; align-items: start; margin-top: 6px; }
+.tw-side { padding-top: 4px; }
+.tw-grid #twsvg { margin: 0; }
+.tw-side { display: grid; gap: 12px; align-content: start; }
+.tw-cap { margin: 0; font-size: 15px; color: var(--fg); }
+.tw-cap code { font-family: var(--mono); font-size: 12.5px; background: rgba(0,0,0,.05); padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
+.tw-cap pre { font-family: var(--mono); font-size: 11.5px; line-height: 1.55; margin: 10px 0 12px; padding: 10px 12px; background: rgba(0,0,0,.045); border: 1px solid var(--line); border-radius: 6px; overflow-x: auto; white-space: pre; color: var(--fg); box-shadow: none; }
+@media (prefers-color-scheme: dark) { .tw-cap code, .tw-cap pre { background: rgba(255,255,255,.06); } }
+.tw-step-label { margin-top: 14px; }
+@media (max-width: 900px) { .tw-grid { grid-template-columns: 1fr; gap: 16px; } }
+
+/* gateway: the one way in, a bit stronger everywhere */
+.life.gw { stroke: var(--fg); stroke-opacity: .55; stroke-width: 1.6; stroke-dasharray: 4 3; }
+.hd.gw { stroke: var(--fg); stroke-width: 1.5; }
+
+#pdsvg { max-width: 100%; margin: 0; display: block; }
+.life.dead { stroke: var(--bad); stroke-opacity: .45; stroke-dasharray: 2 4; }
+
+/* runtime fixes as tabs */
+.fix-panel { display: grid; gap: 14px; padding-top: 6px; }
+.fix-panel[hidden] { display: none; }
+.fix-tabs { margin-top: 56px; }
+.fix-panel { padding-top: 18px; }
+
+/* always on vs on demand */
+.costs { display: grid; gap: 10px; margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+.cost-row { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.cost-label { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.cost-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cost-note { font-size: 13px; color: var(--muted); margin-left: 6px; }
+.chipx { font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 5px; border: 1px solid var(--line); background: var(--card); }
+.chipx.c-gw, .chipx.c-so, .chipx.c-wk, .chipx.c-sb { border-color: var(--line); background: transparent; color: var(--fg); }
+
+.stepsvg { max-width: 100%; margin: 0; display: block; }
+.wall { stroke: var(--bad); stroke-width: 2; stroke-dasharray: 5 4; }
+.laptop .hd { stroke: var(--muted); }
+
+.ol-wakes em { font-style: normal; font-size: 11px; color: var(--muted); letter-spacing: .02em; width: 44px; flex: none; }
+.ol-wakes li.sys span { background: transparent; color: var(--ua); box-shadow: inset 0 0 0 1.5px var(--ua); }
+.ol-dot.sys { fill: var(--card); stroke: var(--ua); stroke-width: 1.5; }
+.ol-n.sys { fill: var(--ua); }
+
+.ol-ctl { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; padding: 2px; background: var(--card); }
+.seg button { border: 0; background: transparent; padding: 6px 10px; border-radius: 4px; font-size: 13px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--card); }
+.ol-ctl .ol-tog { font-size: 13px; padding: 7px 11px; }
+#ol-nav[hidden] { display: none; }
+
+.ol-blk { position: relative; display: grid; min-width: 0; }
+.ol-blk pre { overflow-x: auto; }
+.ol-blk pre { height: 100%; box-sizing: border-box; }
+.ol-tag { position: absolute; top: 9px; right: 12px; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: #8b949e; font-weight: 600; z-index: 1; }
+
+.ol-note p { margin: 0; }
+.ol-note { display: grid; gap: 8px; }
+.ol-note[hidden] { display: none; }
+.ol-wakes { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.ol-wakes li { display: flex; align-items: center; gap: 8px; }
+.ol-wakes span { width: 16px; height: 16px; border-radius: 50%; background: var(--ua); color: #fff; font-size: 10px; font-weight: 600; display: inline-grid; place-items: center; flex: none; }
+
+#olsvg .olh { opacity: 0; transition: opacity .3s ease; pointer-events: none; }
+#olsvg.outer .tw-step:not(.off) .olh { opacity: 1 !important; }
+.ol-ar { stroke: var(--ua); stroke-width: 2; }
+.ol-dot { fill: var(--ua); }
+.ol-n { fill: #fff; font: 600 10px var(--sans); text-anchor: middle; }
+.ol-band { fill: none; stroke: var(--ua); stroke-width: 1; }
+#olsvg .gap { transition: fill .3s ease; }
+#olsvg.outer .gap { fill: var(--ua-t); }
+#olsvg.outer .gap + text { fill: var(--ua); }
+
+.ol-tog[aria-pressed="true"] { border-color: var(--ua); color: var(--ua); }
+
+.bar.tmr { fill-opacity: .4; }
+.ol-code { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto auto auto; column-gap: 32px; row-gap: 10px; margin: 4px 0; }
+.ol-col { display: grid; grid-row: span 5; grid-template-rows: subgrid; }
+.ol-trig { align-self: start; }
+.ol-trig { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ol-trig .cost-label { margin-right: 4px; }
+.ol-trig { flex-direction: row; flex-wrap: nowrap; align-items: baseline; gap: 12px; margin-top: 2px; }
+.ol-trig .cost-label { margin: 0; color: var(--ua); white-space: nowrap; }
+.ol-evs { white-space: nowrap; font-family: var(--mono); font-size: 12.5px; color: var(--fg); font-weight: 500; }
+.ol-sep { color: var(--muted); margin: 0 1px; font-weight: 400; }
+.ol-lbl { margin: 0; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+pre.ol-pre { font-family: var(--mono); font-size: 12px; line-height: 1.6; margin: 0; padding: 12px 14px; border-radius: 6px; white-space: pre; overflow-x: auto; }
+.section .lead code { font-family: var(--mono); font-size: 13px; }
+.ol-list { margin: 0; padding-left: 18px; font-size: 15px; display: grid; gap: 4px; }
+@media (max-width: 700px) { .ol-code { grid-template-columns: 1fr; grid-template-rows: none; } .ol-col { grid-row: auto; grid-template-rows: none; gap: 10px; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <marker id="g-a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="tip" d="M0 0 L10 5 L0 10 z"/></marker>
+  <marker id="g-am" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="tip m" d="M0 0 L10 5 L0 10 z"/></marker>
+  <marker id="g-ab" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="tip bad" d="M0 0 L10 5 L0 10 z"/></marker>
+  <marker id="g-a2" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="tip" d="M0 0 L10 5 L0 10 z"/></marker>
+  <marker id="g-am2" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="tip m" d="M0 0 L10 5 L0 10 z"/></marker>
+  <marker id="g-at2" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="tip t" d="M0 0 L10 5 L0 10 z"/></marker>
+  <marker id="g-c" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="tip c" d="M0 0 L10 5 L0 10 z"/></marker>
+  <marker id="g-ua" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="tip ua" d="M0 0 L10 5 L0 10 z"/></marker>
+  <marker id="g-ub" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="tip ub" d="M0 0 L10 5 L0 10 z"/></marker>
+  <marker id="g-so" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="tip so" d="M0 0 L10 5 L0 10 z"/></marker>
+</defs></svg>
+<main>
+  <header class="top">
+    <h1>What is an agent runtime?</h1>
+    <p class="lead">Start with the agent loop, see where it breaks in real use, then see what a runtime adds around it.</p>
+  </header>
+
+  <section class="section" id="loop">
+    <h2>The agent loop</h2>
+
+  <div class="tabs" role="tablist" aria-label="View">
+    <button type="button" role="tab" id="t-simple" aria-selected="true" aria-controls="v-loop">Simple</button>
+    <button type="button" role="tab" id="t-detailed" aria-selected="false" aria-controls="v-loop">Detailed</button>
+  </div>
+  <div class="controls">
+    <p id="caption" aria-live="polite"></p>
+    <div class="nav">
+      <span class="count" id="count"></span>
+      <div class="btns">
+        <button type="button" id="back">Back</button>
+        <button type="button" class="primary" id="next">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="layout loopview is-simple" id="v-loop">
+    <section class="pane diag" aria-label="Sequence diagram">
+    <svg id="loopsvg" viewBox="10 0 360 312" role="img" aria-label="Sequence diagram of the agent loop. Simple view: you and the agent loop take turns. Detailed view: inside one turn, the agent loop calls the model and runs tools until the model answers in text.">
+      <rect class="hd" x="15" y="6" width="90" height="30" rx="6"/><text class="hdt" x="60" y="25">User</text>
+      <line class="life" x1="60" y1="36" x2="60" y2="438"/>
+      <rect class="hd loop" x="173" y="6" width="114" height="30" rx="6"/><text class="hdt loop" x="230" y="25">Agent process</text>
+      <line class="life" x1="230" y1="36" x2="230" y2="438"/>
+      <g id="cols">
+        <rect class="hd m" x="355" y="6" width="90" height="30" rx="6"/><text class="hdt m" x="400" y="25">Model</text>
+        <line class="life" x1="400" y1="36" x2="400" y2="438"/>
+        <rect class="hd t" x="525" y="6" width="90" height="30" rx="6"/><text class="hdt t" x="570" y="25">Tool</text>
+        <line class="life" x1="570" y1="36" x2="570" y2="438"/>
+      </g>
+
+      <g data-step="1">
+        <text class="lb" x="145" y="86">fix the test</text><line class="ar " x1="64" y1="94" x2="225" y2="94" marker-end="url(#g-a)"/>
+        <rect id="loopbar" class="bar loop" x="227" y="94" width="6" height="86"/>
+      </g>
+
+      <g id="inner">
+        <path id="innerpath" class="selfloop" d="M233 110 H262 V164 H235" marker-end="url(#g-am)"/>
+        <g id="innertext">
+          <text class="lb m st" x="270" y="134">LLM loop</text>
+          <text class="lb dim st" x="270" y="148">model + tools</text>
+        </g>
+      </g>
+
+      <g class="dstep" data-step="2">
+        <text class="lb" x="315" y="137">execute_llm_call</text><line class="ar " x1="233" y1="142" x2="395" y2="142" marker-end="url(#g-a)"/>
+        <rect class="bar m" x="397" y="142" width="6" height="26"/>
+        <text class="lb m" x="315" y="163">tool_calls: read_file</text><line class="ar m" x1="397" y1="168" x2="235" y2="168" marker-end="url(#g-am)"/>
+      </g>
+      <g class="dstep" data-step="3">
+        <text class="lb" x="485" y="189">execute_tool</text><line class="ar " x1="233" y1="194" x2="565" y2="194" marker-end="url(#g-a)"/>
+        <rect class="bar t" x="567" y="194" width="6" height="26"/>
+        <text class="lb t" x="485" y="215">a - b</text><line class="ar t" x1="567" y1="220" x2="235" y2="220" marker-end="url(#g-at)"/>
+      </g>
+      <g class="dstep" data-step="4">
+        <text class="lb" x="315" y="241">execute_llm_call</text><line class="ar " x1="233" y1="246" x2="395" y2="246" marker-end="url(#g-a)"/>
+        <rect class="bar m" x="397" y="246" width="6" height="26"/>
+        <text class="lb m" x="315" y="267">tool_calls: edit_file</text><line class="ar m" x1="397" y1="272" x2="235" y2="272" marker-end="url(#g-am)"/>
+      </g>
+      <g class="dstep" data-step="5">
+        <text class="lb" x="485" y="293">execute_tool</text><line class="ar " x1="233" y1="298" x2="565" y2="298" marker-end="url(#g-a)"/>
+        <rect class="bar t" x="567" y="298" width="6" height="26"/>
+        <text class="lb t" x="485" y="319">ok</text><line class="ar t" x1="567" y1="324" x2="235" y2="324" marker-end="url(#g-at)"/>
+      </g>
+      <g class="dstep" data-step="6">
+        <text class="lb" x="315" y="345">execute_llm_call</text><line class="ar " x1="233" y1="350" x2="395" y2="350" marker-end="url(#g-a)"/>
+        <rect class="bar m" x="397" y="350" width="6" height="26"/>
+        <text class="lb m" x="315" y="371">text: "Fixed."</text><line class="ar m" x1="397" y1="376" x2="235" y2="376" marker-end="url(#g-am)"/>
+      </g>
+
+      <g id="reply" data-step="6">
+        <text id="reply-s" class="lb" x="145" y="398">Fixed.</text>
+        <text id="reply-d" class="lb" x="145" y="398">print: Fixed.</text>
+        <line class="ar " x1="227" y1="406" x2="64" y2="406" marker-end="url(#g-a)"/>
+      </g>
+      <text id="brk" class="lb dim st" x="240" y="418">break</text>
+
+      <g id="turn2">
+        <text class="lb" x="145" y="206">add a test too</text><line class="ar " x1="64" y1="214" x2="225" y2="214" marker-end="url(#g-a)"/>
+        <rect class="bar loop" x="227" y="214" width="6" height="86"/>
+        <path class="selfloop" d="M233 230 H262 V284 H235" marker-end="url(#g-am)"/>
+        <text class="lb m st" x="270" y="254">LLM loop</text>
+        <text class="lb dim st" x="270" y="268">model + tools</text>
+        <text class="lb" x="145" y="292">Done.</text><line class="ar " x1="227" y1="300" x2="64" y2="300" marker-end="url(#g-a)"/>
+      </g>
+    </svg>
+    </section>
+    <section class="pane ctx" aria-label="Context">
+      <div class="inner">
+        <p class="label">Context</p>
+        <ol id="ctx">
+          <li class="blk sys" data-at="0"><span class="r">system</span><span class="t">You are a coding agent.</span></li>
+          <li class="blk user" data-at="1"><span class="r">user</span><span class="t">Fix the failing test</span></li>
+          <li class="blk asst" data-at="2"><span class="r">assistant · tool call</span><span class="t">read_file("utils.py")</span></li>
+          <li class="blk res" data-at="3"><span class="r">tool</span><span class="t">def add(a, b): return a - b</span></li>
+          <li class="blk asst" data-at="4"><span class="r">assistant · tool call</span><span class="t">edit_file("utils.py", "a + b")</span></li>
+          <li class="blk res" data-at="5"><span class="r">tool</span><span class="t">ok</span></li>
+          <li class="blk asst" data-at="6"><span class="r">assistant</span><span class="t">Fixed. add() was subtracting.</span></li>
+        </ol>
+      </div>
+    </section>
+  </div>
+  <details>
+    <summary><span class="show">Show code</span><span class="hide">Hide code</span></summary>
+    <div class="codewrap">
+<pre><span class="ln"><span class="d">def</span> <span class="f">run_agent_loop</span>():</span><span class="ln">    <span class="v">conversation</span> = []</span><span class="ln">    <span class="v">conversation</span>.<span class="f">append</span>({<span class="s">"role"</span>: <span class="s">"system"</span>, <span class="s">"content"</span>: <span class="cn">SYSTEM_PROMPT</span>})</span><span class="ln"> </span><span class="ln">    <span class="c"># user input loop - user adds messages</span></span><span class="ln">    <span class="k">while</span> <span class="d">True</span>:</span><span class="ln">        <span class="v">user_input</span> = <span class="f">input</span>(<span class="s">"You:"</span>)</span><span class="ln">        <span class="v">conversation</span>.<span class="f">append</span>({<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>: <span class="v">user_input</span>})</span><span class="ln"> </span><span class="ln">        <span class="c"># LLM loop - after user added all messages, LLM starts working</span></span><span class="ln">        <span class="k">while</span> <span class="d">True</span>:</span><span class="ln">            <span class="v">response</span> = <span class="f">execute_llm_call</span>(<span class="v">conversation</span>)</span><span class="ln">            <span class="v">conversation</span>.<span class="f">append</span>({<span class="s">"role"</span>: <span class="s">"assistant"</span>, <span class="s">"content"</span>: <span class="v">response</span>})</span><span class="ln"> </span><span class="ln">            <span class="k">if</span> <span class="d">not</span> <span class="v">response</span>.<span class="v">tool_calls</span>:</span><span class="ln">                <span class="f">print</span>(<span class="d">f</span><span class="s">"Assistant: </span><span class="d">{</span><span class="v">response</span><span class="d">}</span><span class="s">"</span>)</span><span class="ln">                <span class="k">break</span></span><span class="ln"> </span><span class="ln">            <span class="v">result</span> = <span class="f">execute_tool</span>(<span class="v">response</span>.<span class="v">tool_calls</span>)</span><span class="ln">            <span class="v">conversation</span>.<span class="f">append</span>({<span class="s">"role"</span>: <span class="s">"tool"</span>, <span class="s">"content"</span>: <span class="v">result</span>})</span></pre>
+    </div>
+  </details>
+  </section>
+
+  <section class="section" id="breaks">
+    <h2>Where the plain agent loop breaks</h2>
+    <p class="lead">The agent loop works in a terminal, for one person, for a few minutes. Real use breaks it in five ways. Each tab shows the same User and Agent process, with one thing going wrong.</p>
+    <div class="tabs brk-tabs" role="tablist" aria-label="Ways the plain agent loop breaks">
+      <button type="button" role="tab" id="bt-1" aria-selected="true" aria-controls="bp-1"><span class="badge">1</span>Process dies</button>
+      <button type="button" role="tab" id="bt-2" aria-selected="false" aria-controls="bp-2"><span class="badge">2</span>Team use</button>
+      <button type="button" role="tab" id="bt-3" aria-selected="false" aria-controls="bp-3"><span class="badge">3</span>Long task</button>
+      <button type="button" role="tab" id="bt-4" aria-selected="false" aria-controls="bp-4"><span class="badge">4</span>Events</button>
+      <button type="button" role="tab" id="bt-5" aria-selected="false" aria-controls="bp-5"><span class="badge">5</span>Unsafe tools</button>
+    </div>
+    <div class="brk-panel" id="bp-1" role="tabpanel" aria-labelledby="bt-1">
+      <div class="brk-fig"><svg class="big" viewBox="0 0 480 270" role="img" aria-label="The agent loop process stops when the laptop sleeps; the conversation in memory is lost and a later question reaches nobody"><rect class="hd " x="24.0" y="6" width="92" height="28" rx="6"/><text class="hdt " x="70" y="24.5">User</text><rect class="hd loop" x="233" y="6" width="114" height="28" rx="6"/><text class="hdt loop" x="290" y="24.5">Agent process</text><line class="life " x1="70" y1="34" x2="70" y2="262"/><line class="life " x1="290" y1="34" x2="290" y2="156"/><line class="life gone" x1="290" y1="156" x2="290" y2="262"/><text class="lb" x="179.5" y="54">refactor the app</text><line class="ar " x1="74" y1="60" x2="285" y2="60" marker-end="url(#g-a)"/><rect class="bar loop" x="287" y="60" width="6" height="92"/><path class="selfloop" d="M293 70 H310 V88 H295" marker-end="url(#g-am)"/><path class="selfloop" d="M293 98 H310 V116 H295" marker-end="url(#g-am)"/><path class="selfloop" d="M293 126 H310 V144 H295" marker-end="url(#g-am)"/><text class="lb m st" x="318" y="102" style="text-anchor:start">LLM loop</text><rect class="mem" x="312" y="160" width="160" height="44" rx="6"/><text class="lb dim st" x="322" y="177" style="text-anchor:start">conversation</text><text class="lb st" x="322" y="194" style="text-anchor:start">in memory: 23 msgs</text><line class="strike" x1="320" y1="190" x2="446" y2="190"/><text class="lb bad" x="472" y="222" style="text-anchor:end">gone with the process</text><path class="x" d="M285 155 L295 165 M295 155 L285 165"/><text class="lb bad" x="276" y="164" style="text-anchor:end">laptop sleeps</text><text class="lb bad" x="176.0" y="234">done yet?</text><line class="ar bad dash" x1="74" y1="240" x2="278" y2="240" marker-end="url(#g-ab)"/><path class="x" d="M286 236 L294 244 M294 236 L286 244"/></svg></div>
+      <div class="brk-text">
+        <h3>You close the laptop mid-task</h3>
+        <p>You ask for a big refactor and close the laptop. The agent loop is a process on your machine, and the conversation is a Python list inside that process.</p><p>When the process stops (sleep, a crash, a deploy), the agent loop stops and the list disappears. Asking again starts from zero.</p>
+        <p class="need"><b>Needs</b>State that outlives the process: save the conversation after every step, somewhere other than memory.</p>
+      </div>
+    </div>
+    <div class="brk-panel" id="bp-2" role="tabpanel" aria-labelledby="bt-2" hidden>
+      <div class="brk-fig"><svg class="big" viewBox="0 0 480 270" role="img" aria-label="Inside your laptop you talk to the agent loop through the terminal; teammates outside have no way to reach it"><rect class="zone neutral" x="212" y="40" width="264" height="222" rx="8"/><text class="lb dim st" x="224" y="58" style="text-anchor:start">your laptop · terminal</text><rect class="hd " x="236.0" y="70" width="80" height="28" rx="6"/><text class="hdt " x="276" y="88.5">You</text><rect class="hd loop" x="361" y="70" width="114" height="28" rx="6"/><text class="hdt loop" x="418" y="88.5">Agent process</text><line class="life " x1="276" y1="98" x2="276" y2="216"/><line class="life " x1="418" y1="98" x2="418" y2="216"/><text class="lb" x="346.5" y="122">fix the test</text><line class="ar " x1="280" y1="128" x2="413" y2="128" marker-end="url(#g-a)"/><rect class="bar loop" x="415" y="128" width="6" height="40"/><path class="selfloop" d="M421 134 H434 V156 H423" marker-end="url(#g-am)"/><text class="lb" x="347.5" y="162">Fixed.</text><line class="ar " x1="414" y1="168" x2="281" y2="168" marker-end="url(#g-a)"/><text class="lb st" x="224" y="246" style="text-anchor:start">$ python agent.py</text><rect class="hd " x="6.0" y="82" width="68" height="28" rx="6"/><text class="hdt " x="40" y="100.5">Ana</text><text class="lb bad" x="139" y="90">review my PR</text><line class="ar bad dash" x1="78" y1="96" x2="200" y2="96" marker-end="url(#g-ab)"/><path class="x" d="M202 92 L210 100 M210 92 L202 100"/><rect class="hd " x="6.0" y="172" width="68" height="28" rx="6"/><text class="hdt " x="40" y="190.5">Ben</text><text class="lb bad" x="139" y="180">fix the build</text><line class="ar bad dash" x1="78" y1="186" x2="200" y2="186" marker-end="url(#g-ab)"/><path class="x" d="M202 182 L210 190 M210 182 L202 190"/><text class="lb bad" x="139" y="140" style="text-anchor:middle">no address,</text><text class="lb bad" x="139" y="154" style="text-anchor:middle">no way in</text></svg></div>
+      <div class="brk-text">
+        <h3>Your team wants to use it</h3>
+        <p>The agent is agent.py running in your terminal. It reads your keyboard and prints to your screen. That is its only door.</p>
+        <p>A teammate has no way to reach it: no address, no login, no conversation of their own. Putting the script on a server doesn't fix it either: there would still be one process and one conversation list, shared by everyone.</p>
+        <p class="need"><b>Needs</b>Many sessions, one per conversation, reachable from anywhere, and something that routes each message to the right one.</p>
+      </div>
+    </div>
+    <div class="brk-panel" id="bp-3" role="tabpanel" aria-labelledby="bt-3" hidden>
+      <div class="brk-fig"><svg class="big" viewBox="0 0 480 270" role="img" aria-label="The agent loop starts an hour-long training job and waits; messages the user sends meanwhile reach nobody"><rect class="hd " x="64.0" y="6" width="92" height="28" rx="6"/><text class="hdt " x="110" y="24.5">User</text><rect class="hd loop" x="213" y="6" width="114" height="28" rx="6"/><text class="hdt loop" x="270" y="24.5">Agent process</text><rect class="hd t" x="374.0" y="6" width="92" height="28" rx="6"/><text class="hdt t" x="420" y="24.5">Tool</text><line class="life " x1="110" y1="34" x2="110" y2="262"/><line class="life " x1="270" y1="34" x2="270" y2="262"/><line class="life " x1="420" y1="34" x2="420" y2="262"/><text class="lb dim st" x="6" y="64" style="text-anchor:start">10:00</text><text class="lb dim st" x="6" y="236" style="text-anchor:start">11:05</text><text class="lb" x="189.5" y="54">train the model</text><line class="ar " x1="114" y1="60" x2="265" y2="60" marker-end="url(#g-a)"/><rect class="bar loop" x="267" y="60" width="6" height="32"/><path class="selfloop" d="M273 66 H286 V84 H275" marker-end="url(#g-am)"/><text class="lb" x="345" y="86">train(epochs=20)</text><line class="ar " x1="273" y1="92" x2="415" y2="92" marker-end="url(#g-a)"/><rect class="bar t" x="417" y="92" width="6" height="124"/><text class="lb t" x="408" y="160" style="text-anchor:end">running, 1 h</text><rect class="wait" x="267" y="92" width="6" height="124"/><text class="lb bad" x="186.0" y="130">also update the README</text><line class="ar bad dash" x1="114" y1="136" x2="258" y2="136" marker-end="url(#g-ab)"/><path class="x" d="M266 132 L274 140 M274 132 L266 140"/><text class="lb bad" x="186.0" y="180">is it done yet?</text><line class="ar bad dash" x1="114" y1="186" x2="258" y2="186" marker-end="url(#g-ab)"/><path class="x" d="M266 182 L274 190 M274 182 L266 190"/><text class="lb bad" x="190.0" y="204" style="text-anchor:middle">no one reads input()</text><text class="lb" x="345" y="210">done: 92%</text><line class="ar t" x1="416" y1="216" x2="275" y2="216" marker-end="url(#g-at2)"/><rect class="bar loop" x="267" y="216" width="6" height="30"/><text class="lb" x="190.5" y="240">Trained.</text><line class="ar " x1="266" y1="246" x2="115" y2="246" marker-end="url(#g-a)"/></svg></div>
+      <div class="brk-text">
+        <h3>A tool takes an hour</h3>
+        <p>You ask it to train a model. The tool starts the job and waits for it to finish, and the agent loop waits for the tool. Everything happens one step after another.</p>
+        <p>For that hour you can't ask anything else: nothing is even reading input(). Waiting for your OK halfway through a task is the same problem. The agent loop can only sit there, holding a process and a machine.</p>
+        <p class="need"><b>Needs</b>Long work that runs in the background: save the session, release the agent loop, keep taking messages, and wake the session when the job is done.</p>
+      </div>
+    </div>
+    <div class="brk-panel" id="bp-4" role="tabpanel" aria-labelledby="bt-4" hidden>
+      <div class="brk-fig"><svg class="big" viewBox="0 0 480 270" role="img" aria-label="A CI failure, a schedule and a GitHub issue all try to reach the agent loop and cannot"><rect class="hd loop" x="323" y="6" width="114" height="28" rx="6"/><text class="hdt loop" x="380" y="24.5">Agent process</text><line class="life " x1="380" y1="34" x2="380" y2="262"/><rect class="hd ev" x="10" y="56" width="96" height="28" rx="6"/><text class="hdt" x="58" y="74.5" style="text-anchor:middle">CI</text><text class="lb bad" x="240" y="64">tests failed, 03:12</text><line class="ar bad dash" x1="108" y1="70" x2="368" y2="70" marker-end="url(#g-ab)"/><path class="x" d="M376 66 L384 74 M384 66 L376 74"/><rect class="hd ev" x="10" y="118" width="96" height="28" rx="6"/><text class="hdt" x="58" y="136.5" style="text-anchor:middle">Clock</text><text class="lb bad" x="240" y="126">every Monday, 09:00</text><line class="ar bad dash" x1="108" y1="132" x2="368" y2="132" marker-end="url(#g-ab)"/><path class="x" d="M376 128 L384 136 M384 128 L376 136"/><rect class="hd ev" x="10" y="180" width="96" height="28" rx="6"/><text class="hdt" x="58" y="198.5" style="text-anchor:middle">GitHub</text><text class="lb bad" x="240" y="188">new issue opened</text><line class="ar bad dash" x1="108" y1="194" x2="368" y2="194" marker-end="url(#g-ab)"/><path class="x" d="M376 190 L384 198 M384 190 L376 198"/><text class="lb dim" x="380" y="250" style="text-anchor:middle">listens only to input()</text></svg></div>
+      <div class="brk-text">
+        <h3>It should start on its own</h3>
+        <p>Useful agents react to the world: a failing build at 3 a.m., a weekly report, a new issue on GitHub.</p><p>The plain agent loop has one way in: someone typing at input(). Nothing is listening for anything else, and nobody is awake to type.</p>
+        <p class="need"><b>Needs</b>Events (schedules, webhooks, alerts) that can start or wake a session, just like a message.</p>
+      </div>
+    </div>
+    <div class="brk-panel" id="bp-5" role="tabpanel" aria-labelledby="bt-5" hidden>
+      <div class="brk-fig"><svg class="big" viewBox="0 0 480 270" role="img" aria-label="The agent loop asks the tool to run rm -rf on the user's laptop and the projects folder is deleted"><rect class="zone" x="236" y="92" width="228" height="96" rx="8"/><text class="zone-title" x="250" y="110">YOUR LAPTOP</text><rect class="hd loop" x="13" y="6" width="114" height="28" rx="6"/><text class="hdt loop" x="70" y="24.5">Agent process</text><rect class="hd t" x="254.0" y="6" width="92" height="28" rx="6"/><text class="hdt t" x="300" y="24.5">Tool</text><line class="life " x1="70" y1="34" x2="70" y2="262"/><line class="life " x1="300" y1="34" x2="300" y2="262"/><text class="lb" x="152" y="122">run: rm -rf ~/projects</text><line class="ar " x1="73" y1="128" x2="295" y2="128" marker-end="url(#g-a)"/><rect class="bar badbar" x="297" y="128" width="6" height="32"/><text class="lb bad" x="152" y="154">ok</text><line class="ar bad" x1="296" y1="160" x2="75" y2="160" marker-end="url(#g-ab)"/><rect class="bar loop" x="67" y="128" width="6" height="48"/><text class="lb bad st" x="322" y="146" style="text-anchor:start"><tspan text-decoration="line-through">~/projects</tspan> deleted</text></svg></div>
+      <div class="brk-text">
+        <h3>It runs a dangerous command</h3>
+        <p>Tools run as you, on your machine, with all your permissions. The model doesn't mean harm, but it can misread a task, and text hidden in a web page or a file can steer it.</p><p>One bad call deletes a real folder, and nothing stands in the way.</p>
+        <p class="need"><b>Needs</b>An isolated sandbox per session: its own files and its own shell. Nothing of yours unless you put it there.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="runtime">
+    <h2>The agent runtime</h2>
+    <p class="lead">Keep the agent loop exactly as it is. The runtime is everything around it: a way in, a place for conversations, machines to run the agent loop and the tools. Click a part to see what it does and which problem it solves.</p>
+    <div class="rt-grid">
+      <div class="figure"><svg id="rtsvg" class="arch" viewBox="0 0 748 406" role="img" aria-label="Agent runtime: users and events reach a gateway; inside the runtime sit a session store, a shared pool of workers running the agent loop, and one sandbox per session; workers call the external model API"><path class="conn" d="M112 138 H148" marker-start="url(#g-c)" marker-end="url(#g-c)"/><path class="conn" d="M112 350 H148" marker-end="url(#g-c)"/><path class="conn so" d="M241 120 H260" marker-end="url(#g-so)"/><path class="conn" d="M241 300 H260" marker-start="url(#g-c)" marker-end="url(#g-c)"/><path class="conn so" d="M341 198 V220" marker-start="url(#g-so)" marker-end="url(#g-so)"/><path class="conn" d="M424 270 H444" marker-start="url(#g-c)" marker-end="url(#g-c)"/><path class="conn" d="M424 356 H636" marker-start="url(#g-c)" marker-end="url(#g-c)"/><text class="sub so" x="348" y="213" style="text-anchor:start">load / save</text><text class="sub" x="530" y="349" style="text-anchor:middle">prompt / reply</text><rect class="frame-rt" x="130.5" y="10.5" width="485" height="390" rx="8"/><text class="rt-title" x="146" y="32" style="text-anchor:start">Agent runtime</text><g class="comp" data-k="users" tabindex="0" role="button" aria-label="Users"><rect class="hd main back" x="6" y="122" width="96" height="44" rx="6"/><rect class="hd main back" x="10" y="118" width="96" height="44" rx="6"/><rect class="hd main" x="14" y="114" width="96" height="44" rx="6"/><text class="hdt" x="60" y="138" style="text-anchor:middle">Users</text><text class="sub" x="60" y="152" style="text-anchor:middle">many chats</text></g><g class="comp" data-k="events" tabindex="0" role="button" aria-label="Events"><rect class="hd ev main" x="6" y="328" width="104" height="44" rx="6"/><text class="hdt" x="58" y="347" style="text-anchor:middle">Events</text><text class="sub" x="58" y="361" style="text-anchor:middle">schedules, jobs</text></g><g class="comp" data-k="gateway" tabindex="0" role="button" aria-label="Gateway"><rect class="hd gw main" x="150" y="50" width="90" height="332" rx="6"/><text class="hdt" x="195" y="210" style="text-anchor:middle">Gateway</text><text class="sub" x="195" y="227" style="text-anchor:middle">routes by</text><text class="sub" x="195" y="239" style="text-anchor:middle">session id</text></g><g class="comp" data-k="store" tabindex="0" role="button" aria-label="Session store"><rect class="hd so main" x="262" y="50" width="160" height="146" rx="6"/><text class="grp so" x="274" y="74" style="text-anchor:start">Session store</text><text class="sub" x="274" y="89" style="text-anchor:start">always on</text><rect class="deco so" x="274" y="104" width="136" height="12" rx="3"/><rect class="deco so" x="274" y="124" width="136" height="12" rx="3"/><rect class="deco so" x="274" y="144" width="136" height="12" rx="3"/><rect class="deco so" x="274" y="164" width="136" height="12" rx="3"/></g><g class="comp" data-k="workers" tabindex="0" role="button" aria-label="Workers"><rect class="hd main" x="262" y="222" width="160" height="160" rx="6"/><text class="grp" x="274" y="246" style="text-anchor:start">Workers</text><text class="sub" x="274" y="261" style="text-anchor:start">shared pool</text><rect class="hd loop" x="274" y="290" width="64" height="56" rx="6"/><text class="hdt loop" x="306" y="316" style="text-anchor:middle">Agent</text><text class="hdt loop" x="306" y="332" style="text-anchor:middle">loop</text><rect class="hd loop" x="346" y="290" width="64" height="56" rx="6"/><text class="hdt loop" x="378" y="316" style="text-anchor:middle">Agent</text><text class="hdt loop" x="378" y="332" style="text-anchor:middle">loop</text></g><g class="comp" data-k="sandboxes" tabindex="0" role="button" aria-label="Sandboxes"><rect class="hd t back" x="446" y="58" width="152" height="276" rx="6"/><rect class="hd t back" x="450" y="54" width="152" height="276" rx="6"/><rect class="hd t main" x="454" y="50" width="152" height="276" rx="6"/><text class="grp t" x="466" y="80" style="text-anchor:start">Sandboxes</text><text class="sub" x="466" y="95" style="text-anchor:start">one per session</text><text class="deco-t" x="466" y="130" style="text-anchor:start">files</text><text class="deco-t" x="466" y="148" style="text-anchor:start">shell</text><text class="deco-t" x="466" y="166" style="text-anchor:start">long jobs</text></g><g class="comp" data-k="model" tabindex="0" role="button" aria-label="Model API"><rect class="hd m main" x="638" y="316" width="106" height="80" rx="6"/><text class="hdt m" x="691" y="352" style="text-anchor:middle">Model API</text><text class="sub" x="691" y="368" style="text-anchor:middle">external service</text></g></svg></div>
+      <aside class="rt-info" aria-live="polite">
+        <p class="rt-hint">Click any part of the diagram</p>
+        <h3 class="rt-h"><span id="rt-title"></span><span id="rt-kind" class="rt-kind"></span></h3>
+        <div id="rt-body"></div>
+        <div id="rt-fixes"></div>
+      </aside>
+    </div>
+
+    <h3 class="sub-h">One message through the runtime</h3>
+    <p class="lead">The same "fix the test" turn from the top of the page, now inside the runtime. The gateway takes the message, the store holds the conversation, and a worker runs the agent loop. Show the LLM loop to see the model and the sandbox: the agent loop is unchanged, it just saves after every step.</p>
+    <div class="one-wrap">
+      <button type="button" class="expand" id="one-toggle" aria-expanded="false" aria-controls="onesvg"><span class="show">Show LLM loop</span><span class="hide">Hide LLM loop</span></button>
+      <div class="figure"><svg id="onesvg" class="seq one" viewBox="0 0 540 214" role="img" aria-label="One message through the runtime: the gateway appends it to the session store and wakes a worker; the worker loads the session, runs the agent loop (model and tools, shown when expanded), saves each step, and sends the reply back through the gateway"><rect class="hd" x="8.0" y="4" width="84" height="28" rx="6"/><text class="hdt" x="50" y="23" style="text-anchor:middle">User</text><line class="life" x1="50" y1="32" x2="50" y2="340"/><rect class="hd rt" x="122.0" y="4" width="96" height="28" rx="6"/><text class="hdt" x="170" y="23" style="text-anchor:middle">Gateway</text><line class="life gw" x1="170" y1="32" x2="170" y2="340"/><rect class="hd so" x="234.0" y="4" width="112" height="28" rx="6"/><text class="hdt so" x="290" y="23" style="text-anchor:middle">Session store</text><line class="life" x1="290" y1="32" x2="290" y2="340"/><rect class="hd loop" x="365.0" y="4" width="90" height="28" rx="6"/><text class="hdt loop" x="410" y="23" style="text-anchor:middle">Worker</text><line class="life" x1="410" y1="32" x2="410" y2="340"/><g id="one-cols"><rect class="hd m" x="485.0" y="4" width="90" height="28" rx="6"/><text class="hdt m" x="530" y="23" style="text-anchor:middle">Model</text><line class="life" x1="530" y1="32" x2="530" y2="340"/><rect class="hd t" x="605.0" y="4" width="90" height="28" rx="6"/><text class="hdt t" x="650" y="23" style="text-anchor:middle">Sandbox</text><line class="life" x1="650" y1="32" x2="650" y2="340"/></g><text class="lb " x="110.0" y="55" style="text-anchor:middle">fix the test</text><line class="ar " x1="54" y1="60" x2="165" y2="60" marker-end="url(#g-a)"/><text class="lb so" x="230.0" y="73" style="text-anchor:middle">append message</text><line class="ar so" x1="174" y1="78" x2="285" y2="78" marker-end="url(#g-so)"/><text class="lb " x="350" y="91" style="text-anchor:middle">run session</text><line class="ar " x1="174" y1="96" x2="405" y2="96" marker-end="url(#g-a)"/><text class="lb so" x="350.0" y="109" style="text-anchor:middle">load</text><line class="ar so" x1="406" y1="114" x2="295" y2="114" marker-end="url(#g-so)"/><g id="one-sl"><path class="selfloop" d="M413 124 H436 V152 H415" marker-end="url(#g-am)"/><text class="lb m st" x="444" y="136" style="text-anchor:start">LLM loop</text><text class="lb dim st" x="444" y="150" style="text-anchor:start">model + tools</text></g><g class="one-step"><text class="lb " x="470.0" y="133" style="text-anchor:middle">prompt</text><line class="ar " x1="414" y1="138" x2="525" y2="138" marker-end="url(#g-a)"/><rect class="bar m" x="527" y="138" width="6" height="24"/><text class="lb m" x="470.0" y="157" style="text-anchor:middle">call read_file</text><line class="ar m" x1="526" y1="162" x2="415" y2="162" marker-end="url(#g-am)"/></g><g class="one-step"><text class="lb " x="590" y="181" style="text-anchor:middle">read_file</text><line class="ar " x1="414" y1="186" x2="645" y2="186" marker-end="url(#g-a)"/><rect class="bar t" x="647" y="186" width="6" height="24"/><text class="lb t" x="590" y="205" style="text-anchor:middle">a - b</text><line class="ar t" x1="646" y1="210" x2="415" y2="210" marker-end="url(#g-at2)"/></g><g class="one-step"><text class="lb so" x="350.0" y="221" style="text-anchor:middle">save step</text><line class="ar so" x1="406" y1="226" x2="295" y2="226" marker-end="url(#g-so)"/></g><g class="one-step"><text class="lb " x="470.0" y="245" style="text-anchor:middle">prompt</text><line class="ar " x1="414" y1="250" x2="525" y2="250" marker-end="url(#g-a)"/><rect class="bar m" x="527" y="250" width="6" height="24"/><text class="lb m" x="470.0" y="269" style="text-anchor:middle">text: "Fixed."</text><line class="ar m" x1="526" y1="274" x2="415" y2="274" marker-end="url(#g-am)"/></g><g id="one-tail"><text class="lb so" x="350.0" y="285" style="text-anchor:middle">save</text><line class="ar so" x1="406" y1="290" x2="295" y2="290" marker-end="url(#g-so)"/><text class="lb " x="350" y="305" style="text-anchor:middle">Fixed.</text><line class="ar " x1="406" y1="310" x2="175" y2="310" marker-end="url(#g-a)"/><text class="lb " x="110.0" y="323" style="text-anchor:middle">Fixed.</text><line class="ar " x1="166" y1="328" x2="55" y2="328" marker-end="url(#g-a)"/></g><rect id="one-wbar" class="bar loop" x="407" y="96" width="6" height="214"/></svg></div>
+    </div>
+
+    <div class="tabs brk-tabs fix-tabs" role="tablist" aria-label="How the runtime fixes each problem">
+      <button type="button" role="tab" id="ft-1" aria-selected="true" aria-controls="fp-1">When a worker dies</button>
+      <button type="button" role="tab" id="ft-2" aria-selected="false" aria-controls="fp-2">Two users, two sessions</button>
+      <button type="button" role="tab" id="ft-3" aria-selected="false" aria-controls="fp-3">Long task</button>
+      <button type="button" role="tab" id="ft-4" aria-selected="false" aria-controls="fp-4">Events</button>
+      <button type="button" role="tab" id="ft-5" aria-selected="false" aria-controls="fp-5">Unsafe tools</button>
+      <button type="button" role="tab" id="ft-6" aria-selected="false" aria-controls="fp-6">User tokens</button>
+    </div>
+    <div class="fix-panel" id="fp-1" role="tabpanel" aria-labelledby="ft-1">
+        <p class="lead">This is how the runtime fixes the first problem, a process that dies. The conversation never lives only in a worker, so losing a worker costs at most the step it was in the middle of.</p>
+    <div class="tw-grid">
+      <div class="one-wrap">
+        <button type="button" class="expand" id="pd-toggle" aria-expanded="false" aria-controls="pdsvg"><span class="show">Show LLM loop</span><span class="hide">Hide LLM loop</span></button>
+        <div class="figure"><svg id="pdsvg" class="seq one" viewBox="0 0 620 380" role="img" aria-label="Worker 1 runs a long turn and saves after every step; during step 3 it crashes while the sandbox keeps running; the runtime notices the missing heartbeat and gives the session to worker 2, which loads steps 1 and 2 and redoes step 3 in the same sandbox, then replies"><rect class="hd" x="8.0" y="4" width="84" height="28" rx="6"/><text class="hdt" x="50" y="23" style="text-anchor:middle">User</text><line class="life" x1="50" y1="32" x2="50" y2="580"/><rect class="hd rt" x="122.0" y="4" width="96" height="28" rx="6"/><text class="hdt" x="170" y="23" style="text-anchor:middle">Gateway</text><line class="life gw" x1="170" y1="32" x2="170" y2="580"/><rect class="hd so" x="234.0" y="4" width="112" height="28" rx="6"/><text class="hdt so" x="290" y="23" style="text-anchor:middle">Session store</text><line class="life" x1="290" y1="32" x2="290" y2="580"/><rect class="hd loop" x="365.0" y="4" width="90" height="28" rx="6"/><text class="hdt loop" x="410" y="23" style="text-anchor:middle">Worker 1</text><line class="life" x1="410" y1="32" x2="410" y2="580"/><g id="pd-w2" class="tw-w2"><rect class="hd loop" x="485.0" y="4" width="90" height="28" rx="6"/><text class="hdt loop" x="530" y="23" style="text-anchor:middle">Worker 2</text><line class="life" x1="530" y1="32" x2="530" y2="580"/></g><g id="pd-cols"><rect class="hd m" x="605.0" y="4" width="90" height="28" rx="6"/><text class="hdt m" x="650" y="23" style="text-anchor:middle">Model</text><line class="life" x1="650" y1="32" x2="650" y2="580"/><rect class="hd t" x="725.0" y="4" width="90" height="28" rx="6"/><text class="hdt t" x="770" y="23" style="text-anchor:middle">Sandbox</text><line class="life" x1="770" y1="32" x2="770" y2="580"/></g><g class="pd-band" data-he="76" data-hc="76"><g class="pd-step tw-step" data-step="1"><text class="lb " x="110.0" y="55" style="text-anchor:middle">refactor the app</text><line class="ar " x1="54" y1="60" x2="165" y2="60" marker-end="url(#g-a)"/><text class="lb so" x="230.0" y="71" style="text-anchor:middle">append</text><line class="ar so" x1="174" y1="76" x2="285" y2="76" marker-end="url(#g-so)"/><text class="lb " x="350" y="87" style="text-anchor:middle">run session</text><line class="ar " x1="174" y1="92" x2="405" y2="92" marker-end="url(#g-a)"/><text class="lb so" x="350.0" y="103" style="text-anchor:middle">load</text><line class="ar so" x1="406" y1="108" x2="295" y2="108" marker-end="url(#g-so)"/></g><g class="pd-step tw-step" data-step="1"><rect class="bar loop pd-bar" data-he="24" data-hc="24" x="407" y="92" width="6" height="24"/></g></g><g class="pd-band" data-he="76" data-hc="30"><g class="pd-step tw-step" data-step="1"><g class="pd-short"><path class="selfloop" d="M413 120 H432 V140 H415" marker-end="url(#g-am)"/><text class="lb m st" x="438" y="134.0" style="text-anchor:start">step 1</text></g><g class="pd-det"><text class="lb " x="530.0" y="123" style="text-anchor:middle">prompt</text><line class="ar " x1="414" y1="128" x2="645" y2="128" marker-end="url(#g-a)"/><rect class="bar m " x="647" y="128" width="6" height="18"/><text class="lb m" x="530.0" y="141" style="text-anchor:middle">edit_file</text><line class="ar m" x1="646" y1="146" x2="415" y2="146" marker-end="url(#g-am)"/><text class="lb " x="710" y="157" style="text-anchor:middle">edit_file</text><line class="ar " x1="414" y1="162" x2="765" y2="162" marker-end="url(#g-a)"/><rect class="bar t " x="767" y="162" width="6" height="18"/><text class="lb t" x="710" y="175" style="text-anchor:middle">ok</text><line class="ar t" x1="766" y1="180" x2="415" y2="180" marker-end="url(#g-at2)"/></g></g><g class="pd-step tw-step" data-step="1"><rect class="bar loop pd-bar" data-he="76" data-hc="30" x="407" y="116" width="6" height="76"/></g></g><g class="pd-band" data-he="20" data-hc="20"><g class="pd-step tw-step" data-step="1"><text class="lb so" x="350.0" y="199" style="text-anchor:middle">save step 1</text><line class="ar so" x1="406" y1="204" x2="295" y2="204" marker-end="url(#g-so)"/></g><g class="pd-step tw-step" data-step="1"><rect class="bar loop pd-bar" data-he="20" data-hc="20" x="407" y="192" width="6" height="20"/></g></g><g class="pd-band" data-he="116" data-hc="40"><g transform="translate(0 -96)"><g class="pd-step tw-step" data-step="2"><g class="pd-short"><path class="selfloop" d="M413 312 H432 V330"/><text class="lb m st" x="438" y="325.0" style="text-anchor:start">step 2…</text><path class="x" d="M404 332 L416 344 M416 332 L404 344"/><text class="lb bad st" x="396" y="342" style="text-anchor:end">worker 1 crashes</text></g><g class="pd-det"><text class="lb " x="530.0" y="315" style="text-anchor:middle">prompt</text><line class="ar " x1="414" y1="320" x2="645" y2="320" marker-end="url(#g-a)"/><rect class="bar m " x="647" y="320" width="6" height="18"/><text class="lb m" x="530.0" y="333" style="text-anchor:middle">run_tests</text><line class="ar m" x1="646" y1="338" x2="415" y2="338" marker-end="url(#g-am)"/><text class="lb " x="710" y="349" style="text-anchor:middle">run_tests</text><line class="ar " x1="414" y1="354" x2="765" y2="354" marker-end="url(#g-a)"/><rect class="bar t " x="767" y="354" width="6" height="54"/><path class="x" d="M404 364 L416 376 M416 364 L404 376"/><text class="lb bad st" x="396" y="374" style="text-anchor:end">worker 1 crashes</text><text class="lb t st" x="758" y="384" style="text-anchor:end">tests keep running</text><text class="lb bad" x="710" y="403" style="text-anchor:middle">3 passed</text><line class="ar bad dash" x1="766" y1="408" x2="415" y2="408" marker-end="url(#g-ab)"/><text class="lb bad st" x="424" y="422" style="text-anchor:start">nobody to receive it</text></g></g><g class="pd-step tw-step" data-step="2"><rect class="bar loop pd-bar" data-he="58" data-hc="26" x="407" y="308" width="6" height="58"/></g></g></g><g class="pd-band" data-he="68" data-hc="68"><g transform="translate(0 -96)"><g class="pd-step tw-step" data-step="3"><text class="lb dim st" x="178" y="456" style="text-anchor:start">no heartbeat from worker 1</text><text class="lb " x="470" y="467" style="text-anchor:middle">run session again</text><line class="ar " x1="174" y1="472" x2="525" y2="472" marker-end="url(#g-a)"/></g><g class="pd-step tw-step" data-step="4"><text class="lb so" x="350" y="483" style="text-anchor:middle">load: step 1</text><line class="ar so" x1="526" y1="488" x2="295" y2="488" marker-end="url(#g-so)"/></g><g class="pd-step tw-step" data-step="3"><rect class="bar loop pd-bar" data-he="20" data-hc="20" x="527" y="472" width="6" height="20"/></g></g></g><g class="pd-band" data-he="76" data-hc="30"><g transform="translate(0 -96)"><g class="pd-step tw-step" data-step="4"><g class="pd-short"><path class="selfloop" d="M533 496 H552 V516 H535" marker-end="url(#g-am)"/><text class="lb m st" x="558" y="510.0" style="text-anchor:start">step 2</text></g><g class="pd-det"><text class="lb " x="590.0" y="499" style="text-anchor:middle">prompt</text><line class="ar " x1="534" y1="504" x2="645" y2="504" marker-end="url(#g-a)"/><rect class="bar m " x="647" y="504" width="6" height="18"/><text class="lb m" x="590.0" y="517" style="text-anchor:middle">run_tests</text><line class="ar m" x1="646" y1="522" x2="535" y2="522" marker-end="url(#g-am)"/><text class="lb " x="650" y="533" style="text-anchor:middle">run_tests, same sandbox</text><line class="ar " x1="534" y1="538" x2="765" y2="538" marker-end="url(#g-a)"/><rect class="bar t " x="767" y="538" width="6" height="18"/><text class="lb t" x="710" y="551" style="text-anchor:middle">3 passed</text><line class="ar t" x1="766" y1="556" x2="535" y2="556" marker-end="url(#g-at2)"/></g></g><g class="pd-step tw-step" data-step="4"><rect class="bar loop pd-bar" data-he="76" data-hc="30" x="527" y="492" width="6" height="76"/></g></g></g><g class="pd-band" data-he="20" data-hc="20"><g transform="translate(0 -96)"><g class="pd-step tw-step" data-step="4"><text class="lb so" x="350" y="575" style="text-anchor:middle">save step 2</text><line class="ar so" x1="526" y1="580" x2="295" y2="580" marker-end="url(#g-so)"/></g><g class="pd-step tw-step" data-step="4"><rect class="bar loop pd-bar" data-he="20" data-hc="20" x="527" y="568" width="6" height="20"/></g></g></g><g class="pd-band" data-he="36" data-hc="0"><g transform="translate(0 -96)"><g class="pd-step tw-step" data-step="5"><g class="pd-det"><text class="lb " x="590.0" y="595" style="text-anchor:middle">prompt</text><line class="ar " x1="534" y1="600" x2="645" y2="600" marker-end="url(#g-a)"/><rect class="bar m " x="647" y="600" width="6" height="18"/><text class="lb m" x="590.0" y="613" style="text-anchor:middle">"Refactored."</text><line class="ar m" x1="646" y1="618" x2="535" y2="618" marker-end="url(#g-am)"/></g></g><g class="pd-step tw-step" data-step="5"><rect class="bar loop pd-bar" data-he="36" data-hc="0" x="527" y="588" width="6" height="36"/></g></g></g><g class="pd-band" data-he="52" data-hc="52"><g transform="translate(0 -96)"><g class="pd-step tw-step" data-step="5"><text class="lb so" x="350" y="631" style="text-anchor:middle">save</text><line class="ar so" x1="526" y1="636" x2="295" y2="636" marker-end="url(#g-so)"/><text class="lb " x="470" y="647" style="text-anchor:middle">Refactored.</text><line class="ar " x1="526" y1="652" x2="175" y2="652" marker-end="url(#g-a)"/><text class="lb " x="110.0" y="663" style="text-anchor:middle">Refactored.</text><line class="ar " x1="166" y1="668" x2="55" y2="668" marker-end="url(#g-a)"/></g><g class="pd-step tw-step" data-step="5"><rect class="bar loop pd-bar" data-he="28" data-hc="28" x="527" y="624" width="6" height="28"/></g></g></g></svg></div>
+      </div>
+      <aside class="tw-side">
+        <div class="btns">
+          <button type="button" id="pd-back">Back</button>
+          <button type="button" class="primary" id="pd-next">Next</button>
+        </div>
+        <p class="rt-hint tw-step-label" id="pd-count"></p>
+        <p id="pd-cap" class="tw-cap" aria-live="polite"></p>
+      </aside>
+    </div>
+    </div>
+    <div class="fix-panel" id="fp-2" role="tabpanel" aria-labelledby="ft-2" hidden>
+        <p class="lead">Every chat is its own session. When a second user writes while the first one's turn is still running, the runtime needs a second worker.</p>
+    <div class="tw-grid">
+      <div class="figure"><svg id="twsvg" class="seq one" viewBox="0 0 700 352" role="img" aria-label="Two users, two sessions: User A session A1 runs on worker 1; User B writes while worker 1 is busy, so worker 2 picks up session B1; both save to the same session store and reply to their own user"><rect class="hd ua" x="8.0" y="4" width="84" height="28" rx="6"/><text class="hdt ua" x="50" y="23" style="text-anchor:middle">User A</text><line class="life" x1="50" y1="32" x2="50" y2="348"/><rect class="hd ub" x="108.0" y="4" width="84" height="28" rx="6"/><text class="hdt ub" x="150" y="23" style="text-anchor:middle">User B</text><line class="life" x1="150" y1="32" x2="150" y2="348"/><rect class="hd rt" x="222.0" y="4" width="96" height="28" rx="6"/><text class="hdt" x="270" y="23" style="text-anchor:middle">Gateway</text><line class="life gw" x1="270" y1="32" x2="270" y2="348"/><rect class="hd so" x="334.0" y="4" width="112" height="28" rx="6"/><text class="hdt so" x="390" y="23" style="text-anchor:middle">Session store</text><line class="life" x1="390" y1="32" x2="390" y2="348"/><rect class="hd loop" x="465.0" y="4" width="90" height="28" rx="6"/><text class="hdt loop" x="510" y="23" style="text-anchor:middle">Worker 1</text><line class="life" x1="510" y1="32" x2="510" y2="348"/><g id="tw-w2" class="tw-w2"><rect class="hd loop" x="585.0" y="4" width="90" height="28" rx="6"/><text class="hdt loop" x="630" y="23" style="text-anchor:middle">Worker 2</text><line class="life" x1="630" y1="32" x2="630" y2="348"/></g><g class="tw-step" data-step="1"><text class="lb ua" x="160" y="55" style="text-anchor:middle">fix the test</text><line class="ar ua" x1="54" y1="60" x2="265" y2="60" marker-end="url(#g-ua)"/><text class="lb so" x="330.0" y="71" style="text-anchor:middle">append A1</text><line class="ar so" x1="274" y1="76" x2="385" y2="76" marker-end="url(#g-so)"/><text class="lb ua" x="330" y="87" style="text-anchor:middle">run A1</text><line class="ar ua" x1="274" y1="92" x2="505" y2="92" marker-end="url(#g-ua)"/><text class="lb so" x="450.0" y="103" style="text-anchor:middle">load A1</text><line class="ar so" x1="506" y1="108" x2="395" y2="108" marker-end="url(#g-so)"/><path class="selfloop" d="M513 116 H532 V144 H515" marker-end="url(#g-am)"/><text class="lb m st" x="538" y="134.0" style="text-anchor:start">LLM loop</text><rect class="bar ua" x="507" y="92" width="6" height="60"/></g><g class="tw-step" data-step="2"><text class="lb ub" x="210" y="161" style="text-anchor:middle">write the docs</text><line class="ar ub" x1="154" y1="166" x2="265" y2="166" marker-end="url(#g-ub)"/><text class="lb so" x="330.0" y="177" style="text-anchor:middle">append B1</text><line class="ar so" x1="274" y1="182" x2="385" y2="182" marker-end="url(#g-so)"/><rect class="bar ua" x="507" y="152" width="6" height="44"/></g><g class="tw-step" data-step="3"><text class="lb dim st" x="278" y="208" style="text-anchor:start">worker 1 busy → worker 2</text><text class="lb ub" x="570" y="221" style="text-anchor:middle">run B1</text><line class="ar ub" x1="274" y1="226" x2="625" y2="226" marker-end="url(#g-ub)"/><text class="lb so" x="450" y="237" style="text-anchor:middle">load B1</text><line class="ar so" x1="626" y1="242" x2="395" y2="242" marker-end="url(#g-so)"/><path class="selfloop" d="M633 250 H652 V278 H635" marker-end="url(#g-am)"/><rect class="bar ua" x="507" y="196" width="6" height="66"/><rect class="bar ub" x="627" y="226" width="6" height="64"/></g><g class="tw-step" data-step="4"><text class="lb so" x="450.0" y="257" style="text-anchor:middle">save A1</text><line class="ar so" x1="506" y1="262" x2="395" y2="262" marker-end="url(#g-so)"/><text class="lb ua" x="330" y="273" style="text-anchor:middle">Fixed.</text><line class="ar ua" x1="506" y1="278" x2="275" y2="278" marker-end="url(#g-ua)"/><text class="lb ua" x="160" y="289" style="text-anchor:middle">Fixed.</text><line class="ar ua" x1="266" y1="294" x2="55" y2="294" marker-end="url(#g-ua)"/><rect class="bar ua" x="507" y="262" width="6" height="16"/></g><g class="tw-step" data-step="5"><text class="lb so" x="570" y="305" style="text-anchor:middle">save B1</text><line class="ar so" x1="626" y1="310" x2="395" y2="310" marker-end="url(#g-so)"/><text class="lb ub" x="570" y="321" style="text-anchor:middle">Done.</text><line class="ar ub" x1="626" y1="326" x2="275" y2="326" marker-end="url(#g-ub)"/><text class="lb ub" x="210" y="337" style="text-anchor:middle">Done.</text><line class="ar ub" x1="266" y1="342" x2="155" y2="342" marker-end="url(#g-ub)"/><rect class="bar ub" x="627" y="290" width="6" height="36"/></g></svg></div>
+      <aside class="tw-side">
+        <div class="btns">
+          <button type="button" id="tw-back">Back</button>
+          <button type="button" class="primary" id="tw-next">Next</button>
+        </div>
+        <p class="rt-hint tw-step-label" id="tw-count"></p>
+        <p id="tw-cap" class="tw-cap" aria-live="polite"></p>
+      </aside>
+    </div>
+    </div>
+    <div class="fix-panel" id="fp-3" role="tabpanel" aria-labelledby="ft-3" hidden>
+        <p class="lead">The worker keeps nothing between turns: on every wake it loads the conversation from the store, and before letting go it saves what happened. The tool call only starts the job and returns right away, so the agent loop can reply and stop. The job keeps running in the sandbox, and when it finishes, its event wakes the session like a new message.</p>
+    <div class="tw-grid">
+      <div class="one-wrap">
+        <button type="button" class="expand" id="lt-toggle" aria-expanded="false" aria-controls="ltsvg"><span class="show">Show LLM loop</span><span class="hide">Hide LLM loop</span></button>
+        <div class="figure"><svg id="ltsvg" class="seq one" viewBox="0 0 540 536" role="img" aria-label="Long task with a runtime: the agent loop starts a training job in the sandbox and replies right away; the user keeps chatting; when the job finishes, its event goes to the gateway, is appended to the session, and wakes a worker that reports the result"><rect class="hd" x="8.0" y="4" width="84" height="28" rx="6"/><text class="hdt" x="50" y="23" style="text-anchor:middle">User</text><line class="life" x1="50" y1="32" x2="50" y2="612"/><rect class="hd rt" x="122.0" y="4" width="96" height="28" rx="6"/><text class="hdt" x="170" y="23" style="text-anchor:middle">Gateway</text><line class="life" x1="170" y1="32" x2="170" y2="612"/><rect class="hd so" x="234.0" y="4" width="112" height="28" rx="6"/><text class="hdt so" x="290" y="23" style="text-anchor:middle">Session store</text><line class="life" x1="290" y1="32" x2="290" y2="612"/><rect class="hd loop" x="365.0" y="4" width="90" height="28" rx="6"/><text class="hdt loop" x="410" y="23" style="text-anchor:middle">Worker</text><line class="life" x1="410" y1="32" x2="410" y2="612"/><g id="lt-cols"><rect class="hd m" x="485.0" y="4" width="90" height="28" rx="6"/><text class="hdt m" x="530" y="23" style="text-anchor:middle">Model</text><line class="life" x1="530" y1="32" x2="530" y2="612"/><rect class="hd t" x="605.0" y="4" width="90" height="28" rx="6"/><text class="hdt t" x="650" y="23" style="text-anchor:middle">Sandbox</text><line class="life" x1="650" y1="32" x2="650" y2="612"/><rect id="lt-job" class="bar t job" x="647" y="166" width="6" height="300"/></g><g class="tw-step lt-s" data-step="1"><text class="lb " x="110.0" y="55" style="text-anchor:middle">train the model</text><line class="ar " x1="54" y1="60" x2="165" y2="60" marker-end="url(#g-a)"/><text class="lb so" x="230.0" y="71" style="text-anchor:middle">append</text><line class="ar so" x1="174" y1="76" x2="285" y2="76" marker-end="url(#g-so)"/><text class="lb " x="350" y="87" style="text-anchor:middle">run session</text><line class="ar " x1="174" y1="92" x2="405" y2="92" marker-end="url(#g-a)"/><text class="lb so" x="350.0" y="103" style="text-anchor:middle">load</text><line class="ar so" x1="406" y1="108" x2="295" y2="108" marker-end="url(#g-so)"/><g id="lt-sl1"><path class="selfloop" d="M413 118 H434 V146 H415" marker-end="url(#g-am)"/><text class="lb m st" x="442" y="136.0" style="text-anchor:start">LLM loop</text></g></g><g class="tw-step lt-s" data-step="1"><g class="lt-step"><text class="lb " x="470.0" y="121" style="text-anchor:middle">prompt</text><line class="ar " x1="414" y1="126" x2="525" y2="126" marker-end="url(#g-a)"/><rect class="bar m" x="527" y="126" width="6" height="22"/><text class="lb m" x="470.0" y="143" style="text-anchor:middle">start_training</text><line class="ar m" x1="526" y1="148" x2="415" y2="148" marker-end="url(#g-am)"/></g></g><g class="tw-step lt-s" data-step="1"><g class="lt-step"><text class="lb " x="590" y="161" style="text-anchor:middle">start_training()</text><line class="ar " x1="414" y1="166" x2="645" y2="166" marker-end="url(#g-a)"/><text class="lb t" x="590" y="179" style="text-anchor:middle">job 7 started</text><line class="ar t" x1="646" y1="184" x2="415" y2="184" marker-end="url(#g-at2)"/></g></g><g class="tw-step lt-s" data-step="2"><g class="lt-step"><text class="lb " x="470.0" y="197" style="text-anchor:middle">prompt</text><line class="ar " x1="414" y1="202" x2="525" y2="202" marker-end="url(#g-a)"/><rect class="bar m" x="527" y="202" width="6" height="22"/><text class="lb m" x="470.0" y="219" style="text-anchor:middle">"Started job 7."</text><line class="ar m" x1="526" y1="224" x2="415" y2="224" marker-end="url(#g-am)"/></g></g><g id="lt-rest"><g class="tw-step lt-s" data-step="2"><text class="lb so" x="350.0" y="235" style="text-anchor:middle">save</text><line class="ar so" x1="406" y1="240" x2="295" y2="240" marker-end="url(#g-so)"/><text class="lb " x="350" y="251" style="text-anchor:middle">Started job 7.</text><line class="ar " x1="406" y1="256" x2="175" y2="256" marker-end="url(#g-a)"/><text class="lb " x="110" y="267" style="text-anchor:middle">Started job 7.</text><line class="ar " x1="166" y1="272" x2="55" y2="272" marker-end="url(#g-a)"/><rect class="gap" x="10" y="288" width="680" height="22" rx="4"/><text class="lb dim" x="350" y="303" style="text-anchor:middle">job 7 trains in the sandbox · no agent loop running</text></g><g class="tw-step lt-s" data-step="3"><text class="lb " x="110.0" y="329" style="text-anchor:middle">update the README</text><line class="ar " x1="54" y1="334" x2="165" y2="334" marker-end="url(#g-a)"/><text class="lb " x="350" y="345" style="text-anchor:middle">run session</text><line class="ar " x1="174" y1="350" x2="405" y2="350" marker-end="url(#g-a)"/><g><path class="selfloop" d="M413 358 H434 V378 H415" marker-end="url(#g-am)"/><text class="lb m st" x="442" y="372.0" style="text-anchor:start">LLM loop</text></g><text class="lb " x="350" y="387" style="text-anchor:middle">Done.</text><line class="ar " x1="406" y1="392" x2="175" y2="392" marker-end="url(#g-a)"/><text class="lb " x="110" y="403" style="text-anchor:middle">Done.</text><line class="ar " x1="166" y1="408" x2="55" y2="408" marker-end="url(#g-a)"/><rect class="bar loop" x="407" y="350" width="6" height="42"/></g><g class="tw-step lt-s" data-step="4"><rect class="gap" x="10" y="424" width="680" height="22" rx="4"/><text class="lb dim" x="350" y="439" style="text-anchor:middle">about an hour later</text><text class="lb " x="436" y="461" style="text-anchor:middle">event: job 7 finished</text><line class="ar  dash" x1="646" y1="466" x2="175" y2="466" marker-end="url(#g-a)"/><text class="lb so" x="230.0" y="483" style="text-anchor:middle">append event</text><line class="ar so" x1="174" y1="488" x2="285" y2="488" marker-end="url(#g-so)"/></g><g class="tw-step lt-s" data-step="5"><text class="lb " x="350" y="499" style="text-anchor:middle">run session</text><line class="ar " x1="174" y1="504" x2="405" y2="504" marker-end="url(#g-a)"/><text class="lb so" x="350.0" y="515" style="text-anchor:middle">load</text><line class="ar so" x1="406" y1="520" x2="295" y2="520" marker-end="url(#g-so)"/><g id="lt-sl3"><path class="selfloop" d="M413 528 H434 V554 H415" marker-end="url(#g-am)"/><text class="lb m st" x="442" y="545.0" style="text-anchor:start">LLM loop</text></g><g class="lt-step3"><text class="lb " x="470.0" y="531" style="text-anchor:middle">prompt</text><line class="ar " x1="414" y1="536" x2="525" y2="536" marker-end="url(#g-a)"/><rect class="bar m" x="527" y="536" width="6" height="22"/><text class="lb m" x="470.0" y="553" style="text-anchor:middle">"Trained: 92%."</text><line class="ar m" x1="526" y1="558" x2="415" y2="558" marker-end="url(#g-am)"/></g><text class="lb so" x="350.0" y="569" style="text-anchor:middle">save</text><line class="ar so" x1="406" y1="574" x2="295" y2="574" marker-end="url(#g-so)"/><text class="lb " x="350" y="585" style="text-anchor:middle">Trained: 92%.</text><line class="ar " x1="406" y1="590" x2="175" y2="590" marker-end="url(#g-a)"/><text class="lb " x="110" y="601" style="text-anchor:middle">Trained: 92%.</text><line class="ar " x1="166" y1="606" x2="55" y2="606" marker-end="url(#g-a)"/><rect class="bar loop" x="407" y="504" width="6" height="86"/></g></g><g class="tw-step lt-s" data-step="1"><rect id="lt-wbar" class="bar loop" x="407" y="92" width="6" height="164"/></g></svg></div>
+      </div>
+      <aside class="tw-side">
+        <div class="btns">
+          <button type="button" id="lt-back">Back</button>
+          <button type="button" class="primary" id="lt-next">Next</button>
+        </div>
+        <p class="rt-hint tw-step-label" id="lt-count"></p>
+        <p id="lt-cap" class="tw-cap" aria-live="polite"></p>
+      </aside>
+    </div>
+    </div>
+    <div class="fix-panel" id="fp-4" role="tabpanel" aria-labelledby="ft-4" hidden>
+        <p class="lead">With a runtime, anything can start a turn, not just someone typing. Events go through the gateway, get appended to a session, and wake it, exactly like a message does.</p>
+    <div class="tw-grid">
+      <div class="figure"><svg id="evsvg" class="seq one stepsvg" viewBox="0 0 710 490" style="width:767px" role="img" aria-label="A user sets up a CI trigger and logs off; a CI webhook at 3 a.m. and a Monday schedule each wake the session through the gateway and the agent replies"><rect class="hd" x="8.0" y="4" width="84" height="28" rx="6"/><text class="hdt" x="50" y="23" style="text-anchor:middle">User</text><line class="life" x1="50" y1="32" x2="50" y2="486"/><rect class="hd ev" x="122.0" y="4" width="76" height="28" rx="6"/><text class="hdt" x="160" y="23" style="text-anchor:middle">CI</text><line class="life" x1="160" y1="32" x2="160" y2="486"/><rect class="hd ev" x="222.0" y="4" width="76" height="28" rx="6"/><text class="hdt" x="260" y="23" style="text-anchor:middle">Clock</text><line class="life" x1="260" y1="32" x2="260" y2="486"/><rect class="hd rt" x="332.0" y="4" width="96" height="28" rx="6"/><text class="hdt" x="380" y="23" style="text-anchor:middle">Gateway</text><line class="life gw" x1="380" y1="32" x2="380" y2="486"/><rect class="hd so" x="444.0" y="4" width="112" height="28" rx="6"/><text class="hdt so" x="500" y="23" style="text-anchor:middle">Session store</text><line class="life" x1="500" y1="32" x2="500" y2="486"/><rect class="hd loop" x="575.0" y="4" width="90" height="28" rx="6"/><text class="hdt loop" x="620" y="23" style="text-anchor:middle">Worker</text><line class="life" x1="620" y1="32" x2="620" y2="486"/><g class="tw-step" data-step="1"><text class="lb " x="200" y="55" style="text-anchor:middle">watch CI and fix failures</text><line class="ar " x1="54" y1="60" x2="375" y2="60" marker-end="url(#g-a)"/><text class="lb " x="440" y="71" style="text-anchor:middle">run session</text><line class="ar " x1="384" y1="76" x2="615" y2="76" marker-end="url(#g-a)"/><path class="selfloop" d="M623 84 H642 V104 H625" marker-end="url(#g-am)"/><text class="lb m st" x="648" y="98.0" style="text-anchor:start">LLM loop</text><rect class="bar loop" x="617" y="76" width="6" height="42"/><text class="lb so st" x="388" y="134" style="text-anchor:start">trigger saved: CI failure → this session</text><text class="lb " x="440" y="113" style="text-anchor:middle">Watching CI.</text><line class="ar " x1="616" y1="118" x2="385" y2="118" marker-end="url(#g-a)"/><text class="lb " x="200" y="145" style="text-anchor:middle">Watching CI.</text><line class="ar " x1="376" y1="150" x2="55" y2="150" marker-end="url(#g-a)"/><rect class="gap" x="10" y="166" width="670" height="22" rx="4"/><text class="lb dim" x="340.0" y="181" style="text-anchor:middle">you log off · no agent loop running</text></g><g class="tw-step" data-step="2"><text class="lb " x="270" y="209" style="text-anchor:middle">webhook: tests failed, 03:12</text><line class="ar  dash" x1="164" y1="214" x2="375" y2="214" marker-end="url(#g-a)"/><text class="lb so" x="440.0" y="225" style="text-anchor:middle">append event</text><line class="ar so" x1="384" y1="230" x2="495" y2="230" marker-end="url(#g-so)"/></g><g class="tw-step" data-step="3"><text class="lb " x="440" y="249" style="text-anchor:middle">run session</text><line class="ar " x1="384" y1="254" x2="615" y2="254" marker-end="url(#g-a)"/><text class="lb so" x="560.0" y="265" style="text-anchor:middle">load</text><line class="ar so" x1="616" y1="270" x2="505" y2="270" marker-end="url(#g-so)"/><path class="selfloop" d="M623 278 H642 V298 H625" marker-end="url(#g-am)"/><text class="lb m st" x="648" y="292.0" style="text-anchor:start">LLM loop</text><text class="lb so" x="560.0" y="309" style="text-anchor:middle">save</text><line class="ar so" x1="616" y1="314" x2="505" y2="314" marker-end="url(#g-so)"/><rect class="bar loop" x="617" y="254" width="6" height="78"/></g><g class="tw-step" data-step="4"><text class="lb " x="500" y="327" style="text-anchor:middle">Fixed the flaky test.</text><line class="ar " x1="616" y1="332" x2="385" y2="332" marker-end="url(#g-a)"/><text class="lb " x="200" y="343" style="text-anchor:middle">notification</text><line class="ar  dash" x1="376" y1="348" x2="55" y2="348" marker-end="url(#g-a)"/><text class="lb dim st" x="58" y="364" style="text-anchor:start">read in the morning</text></g><g class="tw-step" data-step="5"><text class="lb " x="305" y="391" style="text-anchor:middle">schedule: Mon 09:00</text><line class="ar  dash" x1="264" y1="396" x2="375" y2="396" marker-end="url(#g-a)"/><text class="lb so" x="440.0" y="407" style="text-anchor:middle">append event</text><line class="ar so" x1="384" y1="412" x2="495" y2="412" marker-end="url(#g-so)"/><text class="lb " x="440" y="423" style="text-anchor:middle">run session</text><line class="ar " x1="384" y1="428" x2="615" y2="428" marker-end="url(#g-a)"/><path class="selfloop" d="M623 434 H642 V452 H625" marker-end="url(#g-am)"/><text class="lb m st" x="648" y="447.0" style="text-anchor:start">LLM loop</text><rect class="bar loop" x="617" y="428" width="6" height="38"/><text class="lb " x="500" y="461" style="text-anchor:middle">Weekly summary.</text><line class="ar " x1="616" y1="466" x2="385" y2="466" marker-end="url(#g-a)"/><text class="lb " x="200" y="475" style="text-anchor:middle">Weekly summary.</text><line class="ar " x1="376" y1="480" x2="55" y2="480" marker-end="url(#g-a)"/></g></svg></div>
+      <aside class="tw-side">
+        <div class="btns">
+          <button type="button" id="ev-back">Back</button>
+          <button type="button" class="primary" id="ev-next">Next</button>
+        </div>
+        <p class="rt-hint tw-step-label" id="ev-count"></p>
+        <p id="ev-cap" class="tw-cap" aria-live="polite"></p>
+      </aside>
+    </div>
+    </div>
+    <div class="fix-panel" id="fp-5" role="tabpanel" aria-labelledby="ft-5" hidden>
+        <p class="lead">Tool calls run in the session's sandbox, never on your machine. A bad call can break the sandbox, but nothing outside it.</p>
+    <div class="tw-grid">
+      <div class="figure"><svg id="utsvg" class="seq one stepsvg" viewBox="0 0 730 410" style="width:788px" role="img" aria-label="The model asks for rm -rf; it runs in the sandbox and deletes only the sandbox copy, the laptop is unreachable; later the worker restores the sandbox from a snapshot"><rect class="hd" x="8.0" y="4" width="84" height="28" rx="6"/><text class="hdt" x="50" y="23" style="text-anchor:middle">User</text><line class="life" x1="50" y1="32" x2="50" y2="406"/><rect class="hd rt" x="122.0" y="4" width="96" height="28" rx="6"/><text class="hdt" x="170" y="23" style="text-anchor:middle">Gateway</text><line class="life gw" x1="170" y1="32" x2="170" y2="406"/><rect class="hd loop" x="245.0" y="4" width="90" height="28" rx="6"/><text class="hdt loop" x="290" y="23" style="text-anchor:middle">Worker</text><line class="life" x1="290" y1="32" x2="290" y2="406"/><rect class="hd m" x="365.0" y="4" width="90" height="28" rx="6"/><text class="hdt m" x="410" y="23" style="text-anchor:middle">Model</text><line class="life" x1="410" y1="32" x2="410" y2="406"/><rect class="hd t" x="485.0" y="4" width="90" height="28" rx="6"/><text class="hdt t" x="530" y="23" style="text-anchor:middle">Sandbox</text><line class="life" x1="530" y1="32" x2="530" y2="406"/><g class="laptop"><rect class="hd ev" x="608.0" y="4" width="104" height="28" rx="6"/><text class="hdt" x="660" y="23" style="text-anchor:middle">Your laptop</text><line class="life" x1="660" y1="32" x2="660" y2="406"/></g><g class="tw-step" data-step="1"><text class="lb " x="110.0" y="55" style="text-anchor:middle">clean up the repo</text><line class="ar " x1="54" y1="60" x2="165" y2="60" marker-end="url(#g-a)"/><text class="lb " x="230.0" y="71" style="text-anchor:middle">run session</text><line class="ar " x1="174" y1="76" x2="285" y2="76" marker-end="url(#g-a)"/><text class="lb " x="350.0" y="87" style="text-anchor:middle">prompt</text><line class="ar " x1="294" y1="92" x2="405" y2="92" marker-end="url(#g-a)"/><rect class="bar m" x="407" y="92" width="6" height="18"/><text class="lb m" x="350.0" y="105" style="text-anchor:middle">run rm -rf</text><line class="ar m" x1="406" y1="110" x2="295" y2="110" marker-end="url(#g-am)"/><rect class="bar loop" x="287" y="76" width="6" height="50"/></g><g class="tw-step" data-step="2"><text class="lb " x="420" y="137" style="text-anchor:middle">rm -rf ~/projects</text><line class="ar " x1="294" y1="142" x2="525" y2="142" marker-end="url(#g-a)"/><rect class="bar badbar" x="527" y="142" width="6" height="24"/><text class="lb bad" x="420" y="161" style="text-anchor:middle">ok</text><line class="ar bad" x1="526" y1="166" x2="295" y2="166" marker-end="url(#g-ab)"/><text class="lb bad st" x="520" y="186" style="text-anchor:end">sandbox copy deleted</text><line class="wall" x1="595.0" y1="132" x2="595.0" y2="214"/><text class="lb dim" x="660" y="160" style="text-anchor:middle">no access</text><text class="lb t" x="660" y="176" style="text-anchor:middle">files untouched</text><rect class="bar loop" x="287" y="126" width="6" height="74"/></g><g class="tw-step" data-step="3"><text class="lb " x="230.0" y="195" style="text-anchor:middle">Cleaned up.</text><line class="ar " x1="286" y1="200" x2="175" y2="200" marker-end="url(#g-a)"/><text class="lb " x="110.0" y="211" style="text-anchor:middle">Cleaned up.</text><line class="ar " x1="166" y1="216" x2="55" y2="216" marker-end="url(#g-a)"/></g><g class="tw-step" data-step="4"><text class="lb " x="110.0" y="245" style="text-anchor:middle">undo that!</text><line class="ar " x1="54" y1="250" x2="165" y2="250" marker-end="url(#g-a)"/><text class="lb " x="230.0" y="261" style="text-anchor:middle">run session</text><line class="ar " x1="174" y1="266" x2="285" y2="266" marker-end="url(#g-a)"/><text class="lb " x="420" y="277" style="text-anchor:middle">restore snapshot</text><line class="ar " x1="294" y1="282" x2="525" y2="282" marker-end="url(#g-a)"/><rect class="bar t" x="527" y="282" width="6" height="20"/><text class="lb t" x="420" y="297" style="text-anchor:middle">ok</text><line class="ar t" x1="526" y1="302" x2="295" y2="302" marker-end="url(#g-at2)"/><rect class="bar loop" x="287" y="266" width="6" height="64"/></g><g class="tw-step" data-step="5"><text class="lb " x="230.0" y="325" style="text-anchor:middle">Restored.</text><line class="ar " x1="286" y1="330" x2="175" y2="330" marker-end="url(#g-a)"/><text class="lb " x="110.0" y="341" style="text-anchor:middle">Restored.</text><line class="ar " x1="166" y1="346" x2="55" y2="346" marker-end="url(#g-a)"/></g></svg></div>
+      <aside class="tw-side">
+        <div class="btns">
+          <button type="button" id="ut-back">Back</button>
+          <button type="button" class="primary" id="ut-next">Next</button>
+        </div>
+        <p class="rt-hint tw-step-label" id="ut-count"></p>
+        <p id="ut-cap" class="tw-cap" aria-live="polite"></p>
+      </aside>
+    </div>
+    </div>
+    <div class="fix-panel" id="fp-6" role="tabpanel" aria-labelledby="ft-6" hidden>
+        <p class="lead">Some tools act as you, so they need your token. The runtime keeps the token at the gateway: after you approve, the gateway makes the call and the agent loop gets only the result.</p>
+    <div class="tw-grid">
+      <div class="figure"><svg id="apsvg" class="seq one stepsvg" viewBox="0 0 670 380" style="width:724px" role="img" aria-label="The model asks to create a calendar event; the gateway asks the user to approve, then calls the calendar API with the user's token and returns only the result to the agent loop"><rect class="hd" x="8.0" y="4" width="84" height="28" rx="6"/><text class="hdt" x="50" y="23" style="text-anchor:middle">User</text><line class="life" x1="50" y1="32" x2="50" y2="376"/><rect class="hd rt" x="162.0" y="4" width="96" height="28" rx="6"/><text class="hdt" x="210" y="23" style="text-anchor:middle">Gateway</text><line class="life gw" x1="210" y1="32" x2="210" y2="376"/><rect class="hd loop" x="305.0" y="4" width="90" height="28" rx="6"/><text class="hdt loop" x="350" y="23" style="text-anchor:middle">Worker</text><line class="life" x1="350" y1="32" x2="350" y2="376"/><rect class="hd m" x="425.0" y="4" width="90" height="28" rx="6"/><text class="hdt m" x="470" y="23" style="text-anchor:middle">Model</text><line class="life" x1="470" y1="32" x2="470" y2="376"/><rect class="hd ev" x="544.0" y="4" width="112" height="28" rx="6"/><text class="hdt" x="600" y="23" style="text-anchor:middle">Calendar API</text><line class="life" x1="600" y1="32" x2="600" y2="376"/><g class="tw-step" data-step="1"><text class="lb " x="130.0" y="55" style="text-anchor:middle">book Anna, Fri 10:00</text><line class="ar " x1="54" y1="60" x2="205" y2="60" marker-end="url(#g-a)"/><text class="lb " x="280.0" y="71" style="text-anchor:middle">run session</text><line class="ar " x1="214" y1="76" x2="345" y2="76" marker-end="url(#g-a)"/><text class="lb " x="410.0" y="87" style="text-anchor:middle">prompt + tools</text><line class="ar " x1="354" y1="92" x2="465" y2="92" marker-end="url(#g-a)"/><rect class="bar m" x="467" y="92" width="6" height="18"/><text class="lb m" x="410.0" y="105" style="text-anchor:middle">create_event</text><line class="ar m" x1="466" y1="110" x2="355" y2="110" marker-end="url(#g-am)"/><rect class="bar loop" x="347" y="76" width="6" height="50"/></g><g class="tw-step" data-step="2"><text class="lb " x="280.0" y="121" style="text-anchor:middle">POST /tool-calls</text><line class="ar " x1="346" y1="126" x2="215" y2="126" marker-end="url(#g-a)"/><text class="lb " x="130.0" y="137" style="text-anchor:middle">approve create_event?</text><line class="ar " x1="206" y1="142" x2="55" y2="142" marker-end="url(#g-a)"/><rect class="gap" x="10" y="158" width="650" height="22" rx="4"/><text class="lb dim" x="330.0" y="173" style="text-anchor:middle">waiting for you · no worker held</text></g><g class="tw-step" data-step="3"><text class="lb " x="130.0" y="201" style="text-anchor:middle">POST …/7/approve</text><line class="ar " x1="54" y1="206" x2="205" y2="206" marker-end="url(#g-a)"/><text class="lb " x="405" y="217" style="text-anchor:middle">calendar.create_event → POST /events + token</text><line class="ar " x1="214" y1="222" x2="595" y2="222" marker-end="url(#g-a)"/><rect class="bar api" x="597" y="222" width="6" height="18"/><text class="lb " x="405" y="235" style="text-anchor:middle">created</text><line class="ar " x1="596" y1="240" x2="215" y2="240" marker-end="url(#g-a)"/><text class="lb dim st" x="218" y="258" style="text-anchor:start">token stays in the gateway</text></g><g class="tw-step" data-step="4"><text class="lb " x="280.0" y="285" style="text-anchor:middle">run session + result</text><line class="ar " x1="214" y1="290" x2="345" y2="290" marker-end="url(#g-a)"/><text class="lb " x="410.0" y="301" style="text-anchor:middle">prompt</text><line class="ar " x1="354" y1="306" x2="465" y2="306" marker-end="url(#g-a)"/><rect class="bar m" x="467" y="306" width="6" height="18"/><text class="lb m" x="410.0" y="319" style="text-anchor:middle">Booked.</text><line class="ar m" x1="466" y1="324" x2="355" y2="324" marker-end="url(#g-am)"/><rect class="bar loop" x="347" y="290" width="6" height="50"/><text class="lb " x="280.0" y="335" style="text-anchor:middle">Booked.</text><line class="ar " x1="346" y1="340" x2="215" y2="340" marker-end="url(#g-a)"/><text class="lb " x="130.0" y="351" style="text-anchor:middle">Booked Fri 10:00.</text><line class="ar " x1="206" y1="356" x2="55" y2="356" marker-end="url(#g-a)"/></g></svg></div>
+      <aside class="tw-side">
+        <div class="btns">
+          <button type="button" id="ap-back">Back</button>
+          <button type="button" class="primary" id="ap-next">Next</button>
+        </div>
+        <p class="rt-hint tw-step-label" id="ap-count"></p>
+        <p id="ap-cap" class="tw-cap" aria-live="polite"></p>
+      </aside>
+    </div>
+    </div>
+
+    <p class="def"><strong>Agent runtime:</strong> the system around your agent loop that gives every conversation its own durable session, wakes it on any message or event, lets it pause for free, and runs its tools in a sandbox.</p>
+  </section>
+  <section class="section" id="outer">
+    <h2>Inner and outer loop</h2>
+    <p class="lead">The agent loop is two loops. The inner one, the LLM loop, calls the model and runs tools as long as the agent can make progress on its own. The outer one waits for whatever lets it continue.</p>
+    <div class="ol-code">
+      <div class="ol-col"><p class="ol-lbl">Plain agent loop</p><div class="ol-blk"><span class="ol-tag">outer loop</span><pre><span class="ln"><span class="v">messages</span> = []      <span class="c"># the conversation, in memory</span></span><span class="ln"><span class="k">while</span> <span class="d">True</span>:</span><span class="ln">    <span class="v">msg</span> = <span class="f">input</span>()  <span class="c"># wait for the user</span></span><span class="ln">    <span class="f">run_llm_loop</span>(<span class="v">messages</span>, <span class="v">msg</span>)</span></pre></div><div class="ol-blk"><span class="ol-tag">inner loop</span><pre><span class="ln"><span class="d">def</span> <span class="f">run_llm_loop</span>(<span class="v">messages</span>, <span class="v">msg</span>):</span><span class="ln">    <span class="v">messages</span>.<span class="f">append</span>(<span class="v">msg</span>)</span><span class="ln">    <span class="k">while</span> <span class="d">True</span>:</span><span class="ln">        <span class="v">reply</span> = <span class="f">model</span>(<span class="v">messages</span>)</span><span class="ln">        <span class="k">if</span> <span class="k">not</span> <span class="v">reply</span>.<span class="v">tool_calls</span>: <span class="k">return</span> <span class="v">reply</span></span><span class="ln">        <span class="v">messages</span> += <span class="f">run_tools</span>(<span class="v">reply</span>)</span></pre></div>
+        <div class="ol-trig"><span class="cost-label">Woken by</span><span class="ol-evs">user message</span></div>
+        <p class="lead">The only thing it can wait for is <code>input()</code>, so the outer loop looks like "the user".</p></div>
+      <div class="ol-col"><p class="ol-lbl">In a runtime</p><div class="ol-blk"><span class="ol-tag">outer loop</span><pre><span class="ln"><span class="k">while</span> <span class="d">True</span>:</span><span class="ln">    <span class="v">event</span> = <span class="v">queue</span>.<span class="f">get</span>()                     <span class="c"># wait for any event</span></span><span class="ln">    <span class="v">session</span> = <span class="v">store</span>.<span class="f">load</span>(<span class="v">event</span>.<span class="v">session_id</span>)  <span class="c"># the conversation, loaded from the store</span></span><span class="ln">    <span class="f">run_llm_loop</span>(<span class="v">session</span>, <span class="v">event</span>)</span></pre></div><div class="ol-blk"><span class="ol-tag">inner loop</span><pre><span class="ln"><span class="d">def</span> <span class="f">run_llm_loop</span>(<span class="v">session</span>, <span class="v">event</span>):</span><span class="ln">    <span class="v">session</span>.<span class="v">messages</span>.<span class="f">append</span>(<span class="v">event</span>)</span><span class="ln">    <span class="k">while</span> <span class="d">True</span>:</span><span class="ln">        <span class="v">reply</span> = <span class="f">model</span>(<span class="v">session</span>.<span class="v">messages</span>)</span><span class="ln">        <span class="k">if</span> <span class="k">not</span> <span class="v">reply</span>.<span class="v">tool_calls</span>: <span class="k">return</span> <span class="v">reply</span></span><span class="ln">        <span class="v">session</span>.<span class="v">messages</span> += <span class="v">sandbox</span>.<span class="f">run</span>(<span class="v">reply</span>)</span><span class="ln">        <span class="v">store</span>.<span class="f">save</span>(<span class="v">session</span>)                 <span class="c"># after every step</span></span></pre></div>
+        <div class="ol-trig"><span class="cost-label">Woken by</span><span class="ol-evs">user message <span class="ol-sep">·</span> user approval <span class="ol-sep">·</span> job done <span class="ol-sep">·</span> timer <span class="ol-sep">·</span> CI failed</span></div>
+        <p class="lead">The outer loop is the wait between turns: the session is saved, and any event addressed to it starts the next pass, from you or from another system. In a long-running task, most passes aren't started by the user at all.</p></div>
+    </div>
+    <p class="lead">One long-running task. Each black bar is one pass of the outer loop, with the inner LLM loop inside. Between passes nothing runs: the session is saved and waits for whatever lets it continue.</p>
+    <div class="tw-grid">
+      <div class="figure"><svg id="olsvg" class="seq one stepsvg" viewBox="0 0 680 566" style="width:734px" role="img" aria-label="A long-running task: four passes of the outer loop, woken by the user message, a finished test job (with a timeout as fallback), the user approval, and a one-hour timer after deploy"><defs><marker id="g-ol" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--ua)"/></marker></defs><rect class="hd" x="8.0" y="4" width="84" height="28" rx="6"/><text class="hdt" x="50" y="23" style="text-anchor:middle">User</text><line class="life" x1="50" y1="32" x2="50" y2="562"/><rect class="hd rt" x="152.0" y="4" width="96" height="28" rx="6"/><text class="hdt" x="200" y="23" style="text-anchor:middle">Gateway</text><line class="life gw" x1="200" y1="32" x2="200" y2="562"/><rect class="hd loop" x="305.0" y="4" width="90" height="28" rx="6"/><text class="hdt loop" x="350" y="23" style="text-anchor:middle">Worker</text><line class="life" x1="350" y1="32" x2="350" y2="562"/><rect class="hd t" x="445.0" y="4" width="90" height="28" rx="6"/><text class="hdt t" x="490" y="23" style="text-anchor:middle">Sandbox</text><line class="life" x1="490" y1="32" x2="490" y2="562"/><rect class="hd ev" x="582.0" y="4" width="76" height="28" rx="6"/><text class="hdt" x="620" y="23" style="text-anchor:middle">Clock</text><line class="life" x1="620" y1="32" x2="620" y2="562"/><g class="tw-step" data-step="1"><text class="lb " x="132" y="55" style="text-anchor:middle">migrate repo to 3.12</text><line class="ar " x1="54" y1="60" x2="195" y2="60" marker-end="url(#g-a)"/><text class="lb " x="275.0" y="71" style="text-anchor:middle">run session</text><line class="ar " x1="204" y1="76" x2="345" y2="76" marker-end="url(#g-a)"/><path class="selfloop" d="M353 84 H372 V100 H355" marker-end="url(#g-am)"/><text class="lb m st" x="378" y="96.0" style="text-anchor:start">LLM loop</text><text class="lb " x="440" y="117" style="text-anchor:middle">start tests</text><line class="ar " x1="354" y1="122" x2="485" y2="122" marker-end="url(#g-a)"/><text class="lb " x="568" y="135" style="text-anchor:middle">timeout: 30 min</text><line class="ar  dash" x1="354" y1="140" x2="615" y2="140" marker-end="url(#g-a)"/><rect class="bar t job" x="487" y="122" width="6" height="58"/><rect class="bar api tmr" x="617" y="140" width="6" height="40"/><rect class="bar loop" x="347" y="76" width="6" height="72"/><rect class="gap" x="10" y="158" width="444" height="22" rx="4"/><text class="lb dim" x="232.0" y="173" style="text-anchor:middle">saved · waiting for: test job or timeout</text><line class="olh ol-ar" x1="54" y1="60" x2="195" y2="60" marker-end="url(#g-ol)"/><circle class="olh ol-dot" cx="50" cy="60" r="7"/><text class="olh ol-n" x="50" y="63.5">1</text><rect class="olh ol-band" x="10.5" y="158.5" width="443" height="21" rx="4"/></g><g class="tw-step" data-step="2"><rect class="bar t job" x="487" y="180" width="6" height="32"/><rect class="bar api tmr" x="617" y="180" width="6" height="32"/><text class="lb t" x="420" y="207" style="text-anchor:middle">job done: 3 failures</text><line class="ar t dash" x1="486" y1="212" x2="205" y2="212" marker-end="url(#g-at2)"/><text class="lb dim" x="620" y="228" style="text-anchor:middle">timer cancelled</text><text class="lb " x="275" y="225" style="text-anchor:middle">run session</text><line class="ar " x1="204" y1="230" x2="345" y2="230" marker-end="url(#g-a)"/><path class="selfloop" d="M353 238 H372 V256 H355" marker-end="url(#g-am)"/><text class="lb m st" x="378" y="251.0" style="text-anchor:start">LLM loop</text><text class="lb " x="275" y="265" style="text-anchor:middle">approve deploy?</text><line class="ar " x1="346" y1="270" x2="205" y2="270" marker-end="url(#g-a)"/><text class="lb " x="125.0" y="281" style="text-anchor:middle">approve deploy?</text><line class="ar " x1="196" y1="286" x2="55" y2="286" marker-end="url(#g-a)"/><rect class="bar loop" x="347" y="230" width="6" height="40"/><rect class="gap" x="10" y="302" width="444" height="22" rx="4"/><text class="lb dim" x="232.0" y="317" style="text-anchor:middle">saved · waiting for: your approval</text><line class="olh ol-ar" x1="486" y1="212" x2="205" y2="212" marker-end="url(#g-ol)"/><circle class="olh ol-dot sys" cx="490" cy="212" r="7"/><text class="olh ol-n sys" x="490" y="215.5">2</text><rect class="olh ol-band" x="10.5" y="302.5" width="443" height="21" rx="4"/></g><g class="tw-step" data-step="3"><text class="lb " x="125.0" y="343" style="text-anchor:middle">approve</text><line class="ar " x1="54" y1="348" x2="195" y2="348" marker-end="url(#g-a)"/><text class="lb " x="275" y="359" style="text-anchor:middle">run session</text><line class="ar " x1="204" y1="364" x2="345" y2="364" marker-end="url(#g-a)"/><path class="selfloop" d="M353 372 H372 V390 H355" marker-end="url(#g-am)"/><text class="lb m st" x="378" y="385.0" style="text-anchor:start">LLM loop</text><text class="lb " x="555" y="399" style="text-anchor:middle">wake me in 1 h</text><line class="ar  dash" x1="354" y1="404" x2="615" y2="404" marker-end="url(#g-a)"/><rect class="bar loop" x="347" y="364" width="6" height="40"/><rect class="gap" x="10" y="420" width="444" height="22" rx="4"/><text class="lb dim" x="232.0" y="435" style="text-anchor:middle">saved · waiting for: 1 h of traffic</text><line class="olh ol-ar" x1="54" y1="348" x2="195" y2="348" marker-end="url(#g-ol)"/><circle class="olh ol-dot" cx="50" cy="348" r="7"/><text class="olh ol-n" x="50" y="351.5">3</text><rect class="olh ol-band" x="10.5" y="420.5" width="443" height="21" rx="4"/></g><g class="tw-step" data-step="4"><text class="lb " x="555" y="461" style="text-anchor:middle">1 h passed</text><line class="ar  dash" x1="616" y1="466" x2="205" y2="466" marker-end="url(#g-a)"/><text class="lb " x="275" y="477" style="text-anchor:middle">run session</text><line class="ar " x1="204" y1="482" x2="345" y2="482" marker-end="url(#g-a)"/><path class="selfloop" d="M353 490 H372 V508 H355" marker-end="url(#g-am)"/><text class="lb m st" x="378" y="503.0" style="text-anchor:start">LLM loop</text><text class="lb " x="275" y="519" style="text-anchor:middle">Deployed, no errors.</text><line class="ar " x1="346" y1="524" x2="205" y2="524" marker-end="url(#g-a)"/><text class="lb " x="125.0" y="535" style="text-anchor:middle">Deployed, no errors.</text><line class="ar " x1="196" y1="540" x2="55" y2="540" marker-end="url(#g-a)"/><rect class="bar loop" x="347" y="482" width="6" height="42"/><line class="olh ol-ar" x1="616" y1="466" x2="205" y2="466" marker-end="url(#g-ol)"/><circle class="olh ol-dot sys" cx="620" cy="466" r="7"/><text class="olh ol-n sys" x="620" y="469.5">4</text></g></svg></div>
+      <aside class="tw-side">
+        <div class="ol-ctl">
+          <div class="seg" role="group" aria-label="View">
+            <button type="button" id="ol-m-step" aria-pressed="true">Step by step</button>
+            <button type="button" id="ol-m-all" aria-pressed="false">All at once</button>
+          </div>
+          <button type="button" class="ol-tog" id="ol-tog" aria-pressed="false">Show outer loop</button>
+        </div>
+        <div class="btns" id="ol-nav">
+          <button type="button" id="ol-back">Back</button>
+          <button type="button" class="primary" id="ol-next">Next</button>
+        </div>
+        <p class="rt-hint tw-step-label" id="ol-count"></p>
+        <p id="ol-cap" class="tw-cap" aria-live="polite"></p>
+        <div class="tw-cap ol-note" id="ol-note" hidden><p><strong>The outer loop</strong> is whatever wakes this same session again. Each purple arrow is an event that reaches the gateway for this session:</p><ol class="ol-wakes"><li><span>1</span><em>user</em>your message</li><li class="sys"><span>2</span><em>system</em>the test job finishing</li><li><span>3</span><em>user</em>your approval</li><li class="sys"><span>4</span><em>system</em>the timer</li></ol><p>In the purple bands between them, the session is saved and nothing runs.</p></div>
+      </aside>
+    </div>
+  </section>
+
+</main>
+
+<script>
+const CAPS = [
+  "input() receives your message. The agent loop appends it to the conversation.",
+  "The LLM loop starts. execute_llm_call sends the whole conversation to the model. The response has a tool call, read_file, and is appended.",
+  "The model can't run code. The agent loop runs execute_tool and appends the result.",
+  "Next pass: the model sees the file and its response asks for edit_file.",
+  "The agent loop runs execute_tool again and appends the result.",
+  "This time the model just answers in text: \"Fixed.\" No tool calls, so the agent loop prints it and breaks out of the LLM loop."
+];
+const SIMPLE_CAPTION = "You and the agent loop take turns. Each time you send a message, the agent loop runs its LLM loop (model + tools) until it has a reply.";
+const OVERVIEW_CAPTION = "The LLM loop behind \"fix the test\", opened up: the agent loop calls the model, runs the tools it asks for, and repeats until the model answers in text.";
+const $ = id => document.getElementById(id);
+const svg = $("loopsvg"), view = $("v-loop");
+const steps = [...svg.querySelectorAll(".dstep")];
+const K = 1.06;                                   // px per diagram unit, constant while the canvas grows
+const VB_S = [10, 0, 360, 312], VB_D = [0, 0, 640, 442];
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let mode = "simple", step = 0, t = 0, anim = null;
+
+const clamp = v => Math.max(0, Math.min(1, v));
+const seg = (a, b) => clamp((t - a) / (b - a));
+const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const lerp = (a, b, k) => a + (b - a) * k;
+
+// Draw the diagram at transition progress t: 0 = simple, 1 = detailed.
+function draw() {
+  const g = ease(seg(.12, .7));
+  const vb = VB_S.map((v, i) => lerp(v, VB_D[i], g));
+  svg.setAttribute("viewBox", vb.join(" "));
+  svg.style.width = (vb[2] * K) + "px";
+  $("turn2").style.opacity = 1 - ease(seg(0, .22));
+  // the LLM-loop shorthand simply fades; the black bar stretching and the calls filling it carry the transition
+  $("inner").style.opacity = 1 - ease(seg(0, .2));
+  $("loopbar").setAttribute("height", lerp(86, 314, g));
+  $("reply").setAttribute("transform", `translate(0 ${lerp(-226, 0, g)})`);
+  $("reply-s").style.opacity = 1 - ease(seg(.12, .3));
+  $("reply-d").style.opacity = ease(seg(.55, .75));
+  const c = ease(seg(.25, .65));
+  $("cols").style.opacity = c;
+  $("cols").setAttribute("transform", `translate(${lerp(40, 0, c)} 0)`);
+  steps.forEach((el, i) => { el.style.opacity = ease(seg(.5 + i * .08, .64 + i * .08)); });
+  $("brk").style.opacity = ease(seg(.88, 1));
+}
+
+function settle() {
+  svg.classList.remove("animating");
+  // once fully open, let the stepper control step visibility
+  if (t === 1) steps.forEach(el => el.style.opacity = "");
+}
+function go(target) {
+  const to = target === "detailed" ? 1 : 0;
+  mode = target; step = 0;
+  ["simple", "detailed"].forEach(k => $("t-" + k).setAttribute("aria-selected", String(k === target)));
+  view.classList.toggle("is-simple", target === "simple");
+  view.classList.toggle("is-detailed", target === "detailed");
+  show();
+  cancelAnimationFrame(anim);
+  svg.classList.add("animating");
+  if (reduce) { t = to; draw(); settle(); return; }
+  const from = t, dur = 1400 * Math.abs(to - from), t0 = performance.now();
+  if (!dur) { draw(); settle(); return; }
+  const frame = now => {
+    const k = Math.min(1, (now - t0) / dur);
+    t = from + (to - from) * k;
+    draw();
+    if (k < 1) anim = requestAnimationFrame(frame); else settle();
+  };
+  anim = requestAnimationFrame(frame);
+}
+
+function clearGhosts() {
+  svg.querySelectorAll("[data-step]").forEach(g => g.classList.remove("ghost"));
+  document.querySelectorAll("#ctx [data-at]").forEach(b => b.classList.remove("ghost", "new"));
+}
+function show() {
+  document.querySelector(".controls").classList.toggle("static", mode === "simple");
+  if (mode === "simple" || step === 0) clearGhosts();
+  if (mode === "simple") { $("caption").textContent = SIMPLE_CAPTION; return; }
+  const max = CAPS.length;
+  if (step === 0) {
+    $("caption").textContent = OVERVIEW_CAPTION;
+    $("count").textContent = "";
+    $("back").disabled = true;
+    $("next").textContent = "Step through";
+    return;
+  }
+  svg.querySelectorAll("[data-step]").forEach(g => g.classList.toggle("ghost", +g.dataset.step > step));
+  document.querySelectorAll("#ctx [data-at]").forEach(b => {
+    const at = +b.dataset.at;
+    b.classList.toggle("ghost", at > step);
+    b.classList.toggle("new", at === step);
+  });
+  $("caption").textContent = CAPS[step - 1];
+  $("count").textContent = step + "/" + max;
+  $("back").disabled = false;
+  $("next").textContent = step === max ? "Restart" : "Next";
+}
+
+$("t-simple").addEventListener("click", () => { if (mode !== "simple") go("simple"); });
+$("t-detailed").addEventListener("click", () => { if (mode !== "detailed") go("detailed"); });
+$("next").addEventListener("click", () => { if (mode !== "detailed") return; step = step === CAPS.length ? 1 : step + 1; show(); });
+$("back").addEventListener("click", () => { if (mode !== "detailed" || step === 0) return; step--; show(); });
+document.addEventListener("keydown", e => {
+  if (mode !== "detailed") return;
+  if (e.key === "ArrowRight" && step < CAPS.length) { step++; show(); }
+  if (e.key === "ArrowLeft" && step > 0) { step--; show(); }
+});
+draw();
+show();
+
+// section 2 tabs
+document.querySelectorAll(".brk-tabs:not(.fix-tabs) [role=tab]").forEach(tab => tab.addEventListener("click", () => {
+  document.querySelectorAll(".brk-tabs:not(.fix-tabs) [role=tab]").forEach(t => t.setAttribute("aria-selected", String(t === tab)));
+  document.querySelectorAll(".brk-panel").forEach(p => p.hidden = p.id !== tab.getAttribute("aria-controls"));
+}));
+
+// runtime explainer
+(() => {
+  const INFO = {"overview": {"title": "What is an agent runtime?", "body": ["An agent runtime is the infrastructure that runs agent loops for you: a service that takes in messages and events, keeps every conversation as a durable session, runs the agent loop on whichever worker is free, and gives each session its own sandbox for tools.", "Your agent loop itself doesn't change. The runtime is everything around it, much like an operating system around a program: it starts the agent loop, saves its state, isolates it, and wakes it when something happens."], "fixes": [], "costs": true}, "users": {"kind": "people, through an app", "title": "Users", "body": ["Many people, each with as many chats as they like. Every chat is a session with its own id, its own conversation and its own sandbox.", "The runtime never mixes them: a message always belongs to exactly one session."], "fixes": [["Team use", "anyone can reach the agent, each in their own sessions."]]}, "events": {"kind": "other systems", "title": "Events", "body": ["Anything that should start or wake a session without someone typing: a schedule, a webhook, a CI failure, a background job that finished.", "They enter through the gateway exactly like a message, addressed to a session."], "fixes": [["Events", "the agent can react while nobody is at a keyboard."], ["Long task", "a finished job wakes its session."]]}, "gateway": {"kind": "web service", "title": "Gateway", "body": ["The front door. Every message and every event comes in here.", "It checks who is sending, finds the session by its id (or creates a new one), and hands the work to a free worker. If that session is already running, the message waits in the session's queue."], "fixes": [["Team use", "one public address, many separate sessions."], ["Events", "events get in the same way messages do."]]}, "store": {"kind": "database", "title": "Session store", "body": ["Where conversations live: a database with one append-only log per session, holding user messages, model replies, tool calls and results, plus a status such as idle, running or waiting.", "A worker loads the log before a step and appends to it after. It is always on, and it is only data, so an idle session costs almost nothing."], "fixes": [["Process dies", "nothing important lives in a process any more."], ["Long task", "a waiting session is just a saved record."]]}, "workers": {"kind": "processes on servers", "title": "Workers", "body": ["Where your agent loop actually runs: a shared, auto-scaling pool of processes.", "For each turn, a worker loads a session, runs the agent loop (calls the model, requests tools), saves after every step, and lets go. Any worker can run any session, and one worker can run several agent loops at once, because agent loops spend most of their time waiting."], "fixes": [["Process dies", "if a worker dies, another one continues from the last saved step."], ["Long task", "no worker is held while a job runs or a person thinks."]]}, "sandboxes": {"kind": "containers or small VMs", "title": "Sandboxes", "body": ["Where tools run. Each session gets its own isolated machine, a container or a small VM, with its own files and shell.", "It is created on the first tool call, paused while the session is idle (files kept, no CPU), and resumed later. Long jobs keep running here while the session waits."], "fixes": [["Unsafe tools", "a bad call can only damage the sandbox, never your laptop."], ["Long task", "background jobs run here, not in the agent loop."]]}, "model": {"kind": "external web API", "title": "Model API", "body": ["Not part of the runtime. Whichever worker is running an agent loop calls the model over an API.", "The model keeps no memory between calls: each call sends the session's context, loaded from the store."], "fixes": []}};
+  const $ = id => document.getElementById(id);
+  const comps = [...document.querySelectorAll("#rtsvg .comp")];
+  function select(k) {
+    const d = INFO[k];
+    comps.forEach(c => c.classList.toggle("sel", c.dataset.k === k));
+    $("rt-title").textContent = d.title;
+    $("rt-kind").textContent = d.kind || "";
+    $("rt-body").innerHTML = d.body.map(p => "<p></p>").join("");
+    [...$("rt-body").children].forEach((p, i) => p.textContent = d.body[i]);
+    if (d.costs) {
+      const box = document.createElement("div");
+      box.className = "costs";
+      [["Always on", "small and cheap", [["Gateway", "c-gw"], ["Session store", "c-so"]]],
+       ["Only while working", "allocated on demand", [["Workers", "c-wk"], ["Sandboxes", "c-sb"]]]].forEach(([label, note, chips]) => {
+        const row = document.createElement("div"); row.className = "cost-row";
+        const l = document.createElement("span"); l.className = "cost-label"; l.textContent = label;
+        const c = document.createElement("span"); c.className = "cost-chips";
+        chips.forEach(([name, cls]) => { const ch = document.createElement("span"); ch.className = "chipx " + cls; ch.textContent = name; c.append(ch); });
+        const n = document.createElement("span"); n.className = "cost-note"; n.textContent = note;
+        c.append(n); row.append(l, c); box.append(row);
+      });
+      $("rt-body").append(box);
+    }
+    const f = $("rt-fixes");
+    f.innerHTML = "";
+    if (d.fixes.length) {
+      const l = document.createElement("p"); l.className = "lbl"; l.textContent = "Solves"; f.append(l);
+      d.fixes.forEach(([name, why]) => {
+        const p = document.createElement("p");
+        const b = document.createElement("strong"); b.textContent = name + ": ";
+        p.append(b, document.createTextNode(why));
+        f.append(p);
+      });
+    }
+  }
+  comps.forEach(c => {
+    c.addEventListener("click", () => select(c.classList.contains("sel") ? "overview" : c.dataset.k));
+    c.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); c.click(); } });
+  });
+  select("overview");
+})();
+
+// one message: expand / collapse the agent loop
+(() => {
+  const $ = id => document.getElementById(id);
+  const svg = $("onesvg"), btn = $("one-toggle");
+  const steps = [...svg.querySelectorAll(".one-step")];
+  const K = 1.08, VB_C = [0, 0, 540, 214], VB_E = [0, 0, 700, 344];
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let t = 0, anim = null;
+  const clamp = v => Math.max(0, Math.min(1, v));
+  const seg = (a, b) => clamp((t - a) / (b - a));
+  const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  const lerp = (a, b, k) => a + (b - a) * k;
+  function draw() {
+    const g = ease(seg(.1, .7));
+    const vb = VB_C.map((v, i) => lerp(v, VB_E[i], g));
+    svg.setAttribute("viewBox", vb.join(" "));
+    svg.style.width = (vb[2] * K) + "px";
+    $("one-sl").style.opacity = 1 - ease(seg(0, .2));
+    $("one-wbar").setAttribute("height", lerp(90, 214, g));
+    $("one-tail").setAttribute("transform", `translate(0 ${lerp(-124, 0, g)})`);
+    const c = ease(seg(.25, .65));
+    $("one-cols").style.opacity = c;
+    $("one-cols").setAttribute("transform", `translate(${lerp(40, 0, c)} 0)`);
+    steps.forEach((el, i) => el.style.opacity = ease(seg(.45 + i * .1, .62 + i * .1)));
+  }
+  function go(to) {
+    btn.setAttribute("aria-expanded", String(to === 1));
+    cancelAnimationFrame(anim);
+    if (reduce) { t = to; draw(); return; }
+    const from = t, dur = 1300 * Math.abs(to - from), t0 = performance.now();
+    if (!dur) { draw(); return; }
+    const frame = now => {
+      const k = Math.min(1, (now - t0) / dur);
+      t = from + (to - from) * k;
+      draw();
+      if (k < 1) anim = requestAnimationFrame(frame);
+    };
+    anim = requestAnimationFrame(frame);
+  }
+  btn.addEventListener("click", () => go(btn.getAttribute("aria-expanded") === "true" ? 0 : 1));
+  draw();
+})();
+
+// long task: expand / collapse the agent loop
+(() => {
+  const $ = id => document.getElementById(id);
+  const svg = $("ltsvg"), btn = $("lt-toggle");
+  const s1 = [...svg.querySelectorAll(".lt-step")], s3 = [...svg.querySelectorAll(".lt-step3")];
+  const K = 1.08, VB_C = [0, 0, 540, 536], VB_E = [0, 0, 700, 616], D = 80;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let t = 0, anim = null;
+  const clamp = v => Math.max(0, Math.min(1, v));
+  const seg = (a, b) => clamp((t - a) / (b - a));
+  const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  const lerp = (a, b, k) => a + (b - a) * k;
+  function draw() {
+    const g = ease(seg(.1, .7));
+    const vb = VB_C.map((v, i) => lerp(v, VB_E[i], g));
+    svg.setAttribute("viewBox", vb.join(" "));
+    svg.style.width = (vb[2] * K) + "px";
+    const f = 1 - ease(seg(0, .2));
+    $("lt-sl1").style.opacity = f;
+    $("lt-sl3").style.opacity = f;
+    $("lt-wbar").setAttribute("height", lerp(164 - D, 164, g));
+    $("lt-rest").setAttribute("transform", `translate(0 ${lerp(-D, 0, g)})`);
+    $("lt-job").setAttribute("height", lerp(300 - D, 300, g));
+    const c = ease(seg(.25, .65));
+    $("lt-cols").style.opacity = c;
+    $("lt-cols").setAttribute("transform", `translate(${lerp(40, 0, c)} 0)`);
+    s1.forEach((el, i) => el.style.opacity = ease(seg(.45 + i * .1, .62 + i * .1)));
+    s3.forEach(el => el.style.opacity = ease(seg(.75, .92)));
+  }
+  function go(to) {
+    btn.setAttribute("aria-expanded", String(to === 1));
+    cancelAnimationFrame(anim);
+    if (reduce) { t = to; draw(); return; }
+    const from = t, dur = 1300 * Math.abs(to - from), t0 = performance.now();
+    if (!dur) { draw(); return; }
+    const frame = now => {
+      const k = Math.min(1, (now - t0) / dur);
+      t = from + (to - from) * k;
+      draw();
+      if (k < 1) anim = requestAnimationFrame(frame);
+    };
+    anim = requestAnimationFrame(frame);
+  }
+  btn.addEventListener("click", () => go(btn.getAttribute("aria-expanded") === "true" ? 0 : 1));
+  const CAPS = ["You ask for a model to be trained. A worker loads your session and runs the agent loop. The model asks for start_training, which starts job 7 in the sandbox and returns right away: the tool call is finished, the job is not.", "The agent loop replies \"Started job 7.\", saves, and stops. The job keeps training in the sandbox, but no worker is held and no agent loop is running.", "You can keep talking. \"update the README\" wakes the session like any message: a worker loads it, runs the agent loop, saves, and replies.", "About an hour later the job finishes. The sandbox sends an event, \"job 7 finished\", to the gateway, which appends it to the session like a new message.", "The event wakes the session. A worker loads it, now including the event, and the model reports the result."];
+  const groups = [...svg.querySelectorAll(".lt-s")];
+  let i = 1;
+  function render() {
+    groups.forEach(g => g.classList.toggle("off", +g.dataset.step > i));
+    $("lt-cap").textContent = CAPS[i - 1];
+    $("lt-count").textContent = "Step " + i + "/" + CAPS.length;
+    $("lt-back").disabled = i === 1;
+    $("lt-next").textContent = i === CAPS.length ? "Restart" : "Next";
+  }
+  $("lt-next").addEventListener("click", () => { i = i === CAPS.length ? 1 : i + 1; render(); });
+  $("lt-back").addEventListener("click", () => { if (i > 1) { i--; render(); } });
+  draw();
+  render();
+})();
+
+// two users, two sessions
+(() => {
+  const CAPS = [
+    "User A writes. The gateway appends the message to session A1 and hands A1 to worker 1, which loads it and runs the agent loop.",
+    "User B writes while worker 1 is still busy with A1. The gateway appends the message to B1, a separate session.",
+    "Worker 1 is busy, so B1 needs another worker. The scheduler takes a free one from the pool, or starts a new one if none is free. Worker 2 loads B1 and runs its own agent loop at the same time.",
+    "A1 is done. Worker 1 saves the session and the reply goes back to User A.",
+    "B1 is done too. Both sessions live in the same store, but each worker only touched its own."
+  ];
+  const $ = id => document.getElementById(id);
+  const groups = [...document.querySelectorAll("#twsvg .tw-step")];
+  let i = 1;
+  function render() {
+    groups.forEach(g => g.classList.toggle("off", +g.dataset.step > i));
+    $("tw-w2").classList.toggle("off", i < 3);
+    $("tw-cap").textContent = CAPS[i - 1];
+    $("tw-count").textContent = "Step " + i + "/" + CAPS.length;
+    $("tw-back").disabled = i === 1;
+    $("tw-next").textContent = i === CAPS.length ? "Restart" : "Next";
+  }
+  $("tw-next").addEventListener("click", () => { i = i === CAPS.length ? 1 : i + 1; render(); });
+  $("tw-back").addEventListener("click", () => { if (i > 1) { i--; render(); } });
+  render();
+})();
+
+// when a worker dies: stepper + expandable loop
+(() => {
+  const CAPS = ["You start a long refactor. The gateway appends it to your session and worker 1 runs the agent loop. A worker is just a process on a server: it calls the model and sends tool calls to your session's sandbox. After step 1, it saves to the session store.", "During step 2, worker 1 crashes: its server restarts, runs out of memory, or drops off the network. Only the worker is gone. The sandbox is a separate machine, so it keeps running the tests and keeps its files, but the result has nobody to go back to.", "Workers send a heartbeat while they run a session. Worker 1 has gone quiet, so the runtime hands your session to another worker.", "Worker 2 loads step 1 from the store and redoes step 2 from the start, in the same sandbox with the same files. Only the unfinished step is repeated.", "It finishes, saves and replies as usual. From your side, the answer just took a little longer."];
+  const $ = id => document.getElementById(id);
+  const svg = $("pdsvg"), btn = $("pd-toggle");
+  const steps = [...svg.querySelectorAll(".pd-step")];
+  const bands = [...svg.querySelectorAll(".pd-band")];
+  const bars = [...svg.querySelectorAll(".pd-bar")];
+  const dets = [...svg.querySelectorAll(".pd-det")], shorts = [...svg.querySelectorAll(".pd-short")];
+  const K = 1.0, VB_C = [0, 0, 620, 380], VB_E = [0, 0, 830, 584];
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let i = 1, t = 0, anim = null;
+  const clamp = v => Math.max(0, Math.min(1, v));
+  const seg = (a, b) => clamp((t - a) / (b - a));
+  const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  const lerp = (a, b, k) => a + (b - a) * k;
+  function draw() {
+    const g = ease(seg(.1, .7));
+    const vb = VB_C.map((v, k) => lerp(v, VB_E[k], g));
+    svg.setAttribute("viewBox", vb.join(" "));
+    svg.style.width = (vb[2] * K) + "px";
+    let shift = 0;
+    bands.forEach(b => {
+      b.setAttribute("transform", `translate(0 ${-(1 - g) * shift})`);
+      shift += (+b.dataset.he) - (+b.dataset.hc);
+    });
+    bars.forEach(r => r.setAttribute("height", lerp(+r.dataset.hc, +r.dataset.he, g)));
+    shorts.forEach(el => el.style.opacity = 1 - ease(seg(0, .2)));
+    dets.forEach(el => el.style.opacity = ease(seg(.55, .85)));
+    const c = ease(seg(.25, .65));
+    $("pd-cols").style.opacity = c;
+    $("pd-cols").setAttribute("transform", `translate(${lerp(40, 0, c)} 0)`);
+  }
+  function go(to) {
+    btn.setAttribute("aria-expanded", String(to === 1));
+    cancelAnimationFrame(anim);
+    if (reduce) { t = to; draw(); return; }
+    const from = t, dur = 1300 * Math.abs(to - from), t0 = performance.now();
+    if (!dur) { draw(); return; }
+    const frame = now => {
+      const k = Math.min(1, (now - t0) / dur);
+      t = from + (to - from) * k;
+      draw();
+      if (k < 1) anim = requestAnimationFrame(frame);
+    };
+    anim = requestAnimationFrame(frame);
+  }
+  function render() {
+    steps.forEach(g => g.classList.toggle("off", +g.dataset.step > i));
+    $("pd-w2").classList.toggle("off", i < 3);
+    $("pd-cap").textContent = CAPS[i - 1];
+    $("pd-count").textContent = "Step " + i + "/" + CAPS.length;
+    $("pd-back").disabled = i === 1;
+    $("pd-next").textContent = i === CAPS.length ? "Restart" : "Next";
+  }
+  btn.addEventListener("click", () => go(btn.getAttribute("aria-expanded") === "true" ? 0 : 1));
+  $("pd-next").addEventListener("click", () => { i = i === CAPS.length ? 1 : i + 1; render(); });
+  $("pd-back").addEventListener("click", () => { if (i > 1) { i--; render(); } });
+  draw();
+  render();
+})();
+
+// runtime fixes tabs
+document.querySelectorAll(".fix-tabs [role=tab]").forEach(tab => tab.addEventListener("click", () => {
+  document.querySelectorAll(".fix-tabs [role=tab]").forEach(t => t.setAttribute("aria-selected", String(t === tab)));
+  document.querySelectorAll(".fix-panel").forEach(p => p.hidden = p.id !== tab.getAttribute("aria-controls"));
+}));
+
+// stepper: ev
+(() => {
+  const CAPS = ["You ask the agent to watch CI and fix failures. The agent loop sets this up with a tool call, and the runtime saves a trigger: CI failures go to this session. Then you log off, and no agent loop is running.", "At 3:12 a.m. CI fails. CI calls the gateway's webhook. The gateway finds the session the trigger points to and appends the event to it, just like a message.", "The event wakes the session. A worker loads it, sees the failure, and runs the agent loop: reads the logs, fixes the test, pushes. It saves after every step, as usual.", "The reply can't go to a terminal, because nobody is there. The runtime delivers it as a notification, and you read it in the morning.", "Schedules work the same way. Every Monday at 09:00 the clock sends an event, the session wakes, and the agent writes the weekly summary. Nobody typed anything."];
+  const $ = id => document.getElementById(id);
+  const groups = [...document.querySelectorAll("#evsvg .tw-step")];
+  let i = 1;
+  function render() {
+    groups.forEach(g => g.classList.toggle("off", +g.dataset.step > i));
+    $("ev-cap").textContent = CAPS[i - 1];
+    $("ev-count").textContent = "Step " + i + "/" + CAPS.length;
+    $("ev-back").disabled = i === 1;
+    $("ev-next").textContent = i === CAPS.length ? "Restart" : "Next";
+  }
+  $("ev-next").addEventListener("click", () => { i = i === CAPS.length ? 1 : i + 1; render(); });
+  $("ev-back").addEventListener("click", () => { if (i > 1) { i--; render(); } });
+  render();
+})();
+
+// stepper: ap
+(() => {
+  const CAPS = ["You ask the agent to book a meeting. Every prompt includes the list of tools, and one of them is <code>create_event(who, when)</code>. The model just picks it and fills in the arguments. It writes no HTTP request and knows nothing about tokens.<pre>create_event(who=\"Anna\", when=\"Fri 10:00\")</pre>", "The agent loop runs <code>create_event</code> like any tool, but its code only calls the gateway. <code>s_8f3a</code> is the id of this chat's session:<pre>POST /sessions/s_8f3a/tool-calls\n{\n  \"tool\": \"create_event\",\n  \"args\": {\"who\": \"Anna\", \"when\": \"Fri 10:00\"}\n}</pre>The gateway saves it as call <code>#7</code> in the session store, in the same session record as the chat's messages:<pre>{\n  \"id\": 7,\n  \"session\": \"s_8f3a\",\n  \"tool\": \"create_event\",\n  \"args\": {\"who\": \"Anna\", \"when\": \"Fri 10:00\"},\n  \"status\": \"waiting_for_approval\"\n}</pre>Then it asks you to approve. The worker saves and lets go.", "Your Approve button calls:<pre>POST /sessions/s_8f3a/tool-calls/7/approve</pre>The gateway loads call <code>#7</code> and sees <code>\"tool\": \"create_event\"</code>. Its table maps that name to <code>calendar.create_event(args, token)</code>, and runs it. First it needs your calendar token. When you signed in and connected your calendar, the gateway saved that token in its token vault, an encrypted store only the gateway can read, filed under your user id. It reads the token from there and sends it with the request to the calendar service:<pre>POST https://calendar.example.com/v1/events\nAuthorization: Bearer &lt;your token&gt;\n{\"attendees\": [\"Anna\"], \"start\": \"Fri 10:00\"}</pre>", "The gateway appends the result to the session and queues the session for a worker. The agent loop continues with the result and replies. The token never reached the agent loop, the model or the sandbox."];
+  const $ = id => document.getElementById(id);
+  const groups = [...document.querySelectorAll("#apsvg .tw-step")];
+  let i = 1;
+  function render() {
+    groups.forEach(g => g.classList.toggle("off", +g.dataset.step > i));
+    $("ap-cap").innerHTML = CAPS[i - 1];
+    $("ap-count").textContent = "Step " + i + "/" + CAPS.length;
+    $("ap-back").disabled = i === 1;
+    $("ap-next").textContent = i === CAPS.length ? "Restart" : "Next";
+  }
+  $("ap-next").addEventListener("click", () => { i = i === CAPS.length ? 1 : i + 1; render(); });
+  $("ap-back").addEventListener("click", () => { if (i > 1) { i--; render(); } });
+  render();
+})();
+
+// stepper: ol (step / all + outer loop)
+(() => {
+  const CAPS = ["Pass 1. Your message wakes the session. The LLM loop starts the tests in the sandbox, and then the agent can't continue without the results. It sets a 30-minute timeout in case the job never reports back. The session is saved and the worker lets go.", "Pass 2. The test job finishes first, so its event wakes the session and the timer is cancelled. The agent fixes the failures and wants to deploy, which needs your OK. The session waits for your approval.", "Pass 3. Your approval wakes it, and the agent deploys. Error rates only mean something after real traffic, and nothing will announce that, so here a plain timer is right: wake me in 1 h.", "Pass 4. The timer wakes it. The agent checks error rates and replies. Four passes of the outer loop, and only two were started by you."], ALL = "The whole task at once: four passes of the outer loop, each woken by something different, a message, a finished job, an approval and a timer. Between passes the session is saved and nothing runs.";
+  const $ = id => document.getElementById(id);
+  const svg = $("olsvg"), groups = [...svg.querySelectorAll(".tw-step")];
+  const cap = $("ol-cap"), count = $("ol-count"), nav = $("ol-nav"), note = $("ol-note");
+  let i = 1, all = false;
+  function render() {
+    groups.forEach(g => g.classList.toggle("off", !all && +g.dataset.step > i));
+    cap.textContent = all ? ALL : CAPS[i - 1];
+    count.textContent = all ? "All " + CAPS.length + " passes" : "Step " + i + "/" + CAPS.length;
+    nav.hidden = all;
+    $("ol-back").disabled = i === 1;
+    $("ol-next").textContent = i === CAPS.length ? "Restart" : "Next";
+    $("ol-m-step").setAttribute("aria-pressed", String(!all));
+    $("ol-m-all").setAttribute("aria-pressed", String(all));
+  }
+  $("ol-next").addEventListener("click", () => { i = i === CAPS.length ? 1 : i + 1; render(); });
+  $("ol-back").addEventListener("click", () => { if (i > 1) { i--; render(); } });
+  $("ol-m-step").addEventListener("click", () => { all = false; render(); });
+  $("ol-m-all").addEventListener("click", () => { all = true; render(); });
+  function fit() {
+    cap.style.minHeight = "";
+    let h = 0;
+    for (const c of [...CAPS, ALL]) { cap.textContent = c; h = Math.max(h, cap.offsetHeight); }
+    cap.style.minHeight = h + "px"; render();
+  }
+  $("ol-tog").addEventListener("click", () => {
+    const on = !svg.classList.contains("outer");
+    svg.classList.toggle("outer", on);
+    $("ol-tog").setAttribute("aria-pressed", String(on));
+    $("ol-tog").textContent = on ? "Hide outer loop" : "Show outer loop";
+    note.hidden = !on;
+  });
+  fit(); window.addEventListener("resize", fit);
+})();
+
+// stepper: ut
+(() => {
+  const CAPS = ["You ask the agent to clean up the repo. The model misreads the task and asks for rm -rf ~/projects. The agent loop doesn't judge tool calls, it runs them.", "The command runs in the session's sandbox, an isolated machine with its own copy of the repo. It deletes that copy. Your laptop isn't reachable from the sandbox, so your files and keys are untouched.", "The agent loop replies as usual. Nothing outside the sandbox was ever at risk.", "You ask to undo it. The runtime keeps snapshots of the sandbox, so the worker restores the last one and the files are back.", "The worst a bad tool call can do is break one sandbox, which can be restored or thrown away."];
+  const $ = id => document.getElementById(id);
+  const groups = [...document.querySelectorAll("#utsvg .tw-step")];
+  let i = 1;
+  function render() {
+    groups.forEach(g => g.classList.toggle("off", +g.dataset.step > i));
+    $("ut-cap").textContent = CAPS[i - 1];
+    $("ut-count").textContent = "Step " + i + "/" + CAPS.length;
+    $("ut-back").disabled = i === 1;
+    $("ut-next").textContent = i === CAPS.length ? "Restart" : "Next";
+  }
+  $("ut-next").addEventListener("click", () => { i = i === CAPS.length ? 1 : i + 1; render(); });
+  $("ut-back").addEventListener("click", () => { if (i > 1) { i--; render(); } });
+  render();
+})();
+
+// sequential bar growth: within one step, sections of the same bar grow in order
+document.querySelectorAll("svg").forEach(svg => {
+  const steps = {};
+  svg.querySelectorAll(".tw-step").forEach(g => {
+    g.querySelectorAll(".bar").forEach(r => {
+      const key = g.dataset.step + "|" + r.getAttribute("x");
+      (steps[key] = steps[key] || []).push(r);
+    });
+  });
+  Object.values(steps).forEach(list => {
+    list.sort((a, b) => (+a.getAttribute("y") + (a.closest("[transform]") ? 0 : 0)) - (+b.getAttribute("y")));
+    let delay = 0;
+    list.forEach(r => {
+      const h = Math.max(+r.getAttribute("height") || 0, +r.dataset.he || 0);
+      const dur = Math.max(.15, Math.min(.6, h / 160));
+      r.style.setProperty("--d", delay + "s");
+      r.style.setProperty("--dur", dur + "s");
+      delay += dur;
+    });
+  });
+});
+</script>
+</body>
+</html>

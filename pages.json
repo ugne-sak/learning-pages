@@ -1,3 +1,12 @@
 {
-  "pages": []
+  "pages": [
+    {
+      "slug": "agent-runtime",
+      "title": "What is an agent runtime?",
+      "description": "From a plain agent loop to an agent runtime: where the loop breaks in real use, and what sessions, workers, sandboxes and events add around it.",
+      "updated": "2026-11-29",
+      "artifact_url": "https://claude.ai/artifact/BbQgbZ8xvrDnnTEEPzwvFJ",
+      "session": ""
+    }
+  ]
 }
