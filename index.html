@@ -41,7 +41,6 @@
     .then(({ pages }) => {
       if (!pages.length) { list.innerHTML = '<li class="empty">No pages yet.</li>'; return; }
       list.replaceChildren(...pages
-        .sort((a, b) => (b.updated || '').localeCompare(a.updated || ''))
         .map(p => {
           const li = document.createElement('li');
           const a = Object.assign(document.createElement('a'), { className: 'card', href: `pages/${p.slug}/` });

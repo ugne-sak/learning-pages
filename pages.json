@@ -9,20 +9,20 @@
       "session": "page - Agent runtime"
     },
     {
-      "slug": "data-systems",
-      "title": "Data systems",
-      "description": "Databases, warehouses, data lakes and lakehouses.",
-      "updated": "2026-11-29",
-      "artifact_url": "https://claude.ai/artifact/K24K3do9AkJhyMEbuZYUCM",
-      "session": "page - Data systems"
-    },
-    {
       "slug": "authn-authz",
       "title": "Authentication and authorization",
       "description": "How apps check who you are and what you may do.",
       "updated": "2026-11-29",
       "artifact_url": "https://claude.ai/artifact/Eju58jvXdG1YNyy8YAmxtR",
       "session": "page - Authentication and authorization"
+    },
+    {
+      "slug": "data-systems",
+      "title": "Data systems",
+      "description": "Databases, warehouses, data lakes and lakehouses.",
+      "updated": "2026-11-29",
+      "artifact_url": "https://claude.ai/artifact/K24K3do9AkJhyMEbuZYUCM",
+      "session": "page - Data systems"
     },
     {
       "slug": "programming-languages",

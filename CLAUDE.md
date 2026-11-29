@@ -6,7 +6,7 @@ Live site: https://ugne-sak.github.io/learning-pages/
 ## Layout
 
 - `pages/<slug>/index.html` is the **published copy** of each page. Slugs are lowercase-kebab-case.
-- `pages.json` is the manifest. The landing page `index.html` reads it, and the README's page list mirrors it.
+- `pages.json` is the manifest. The landing page `index.html` reads it, and the README's page list mirrors it. **Its order is the order on the site**: keep it as the user set it, and add new pages at the end unless they say otherwise.
 - `assets/` is for shared files (style.css, favicon) once there are any.
 - `SETUP.md` is the setup checklist. Keep its checkboxes current.
 

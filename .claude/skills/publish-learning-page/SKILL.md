@@ -30,7 +30,7 @@ Fix small issues. Ask before making larger changes.
 
 ## 3. Update the manifest and README
 
-- In `pages.json`, add or update the entry: `slug`, `title` (just the topic name, 1–4 words, e.g. "Data systems"), `description` (one short sentence, under ~60 characters, saying what the page is about), `updated` (today, YYYY-MM-DD), `artifact_url` (required), `session` (the chat's name, `page - <Topic>`).
+- In `pages.json`, add or update the entry (a new page goes at the end; the array order is the order on the site): `slug`, `title` (just the topic name, 1–4 words, e.g. "Data systems"), `description` (one short sentence, under ~60 characters, saying what the page is about), `updated` (today, YYYY-MM-DD), `artifact_url` (required), `session` (the chat's name, `page - <Topic>`).
 - In `README.md`, rebuild the list between `<!-- pages:start -->` and `<!-- pages:end -->` from `pages.json`, one line per page:
   `- [Title](https://ugne-sak.github.io/learning-pages/pages/<slug>/): description`
 - In `SETUP.md`, add the page to the table in step 5 if it's new, with "Published" ticked.
