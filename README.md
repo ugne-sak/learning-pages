@@ -28,7 +28,7 @@ The repo never changes on its own. Only the publisher puts pages online.
 1. **[Chat]** Open the page's chat in the **learning pages** Project, e.g. `page - Agent runtime` (each page's chat name is `session` in [`pages.json`](pages.json)).
    Can't find it? Open the page's `artifact_url` from [`pages.json`](pages.json) instead.
 2. **[Chat]** Make your changes until the artifact looks right.
-3. **[Code]** In the publisher session, say **"republish `<slug>`"**, for example "republish authn-authz".
+3. **[Code]** In the publisher session, say **"republish"** plus the page's name, as you'd say it, for example "republish Agent runtime" or "republish the auth page". Pasting the artifact link works too.
 4. **[Browser]** After about a minute, check the live page.
 
 Old chat too long and slow? **[Chat]** Start a fresh chat in the Project, paste the artifact link, and ask it to keep editing that artifact.
@@ -38,13 +38,14 @@ Old chat too long and slow? **[Chat]** Start a fresh chat in the Project, paste 
 1. **[Chat]** In the **learning pages** Project, start a new chat named `page - <Topic>` and build the page as an artifact.
 2. **[Chat]** When it's ready, copy the artifact link.
 3. **[Code]** In the publisher session, paste the link and say **"publish this as a new learning page"**.
-4. **[Code]** Confirm the slug it suggests, for example `kubernetes-basics`.
+4. **[Code]** Say OK to the web address it suggests, for example `…/pages/kubernetes-basics/`.
 5. **[Browser]** After about a minute, check the live page and the landing page.
 
 ### Rules of thumb
 
 - Don't edit pages in this repo by hand: the next republish overwrites them from the artifact.
 - The publisher may suggest small fixes. If one matters, make it in the page chat too.
+- You never need to know a page's **slug**: it's just the folder name in the page's web address (`…/pages/authn-authz/`), and the publisher works it out from the name you say.
 
 ## How the repo works
 
