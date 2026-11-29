@@ -3,8 +3,8 @@
 What this publishing setup needs, and where each piece stands.
 
 - [x] **1. `learning-pages` repo:** local folder at `~/Documents/dev/learning-pages`.
-  - [ ] Public GitHub repo `ugne-sak/learning-pages`, with `main` pushed.
-- [ ] **2. GitHub Pages:** in the repo, go to Settings → Pages → Deploy from a branch → `main` / `(root)`. Do this once, in the browser.
+  - [x] Public GitHub repo `ugne-sak/learning-pages`, with `main` pushed.
+- [x] **2. GitHub Pages:** in the repo, go to Settings → Pages → Deploy from a branch → `main` / `(root)`. Do this once, in the browser.
   The site will be at https://ugne-sak.github.io/learning-pages/
 - [x] **3. Git on this Mac:** `gh` is logged in as `ugne-sak` (HTTPS), so `git push` works.
 - [x] **4. `publish-learning-page` skill:** a user-level skill at `~/.claude/skills/publish-learning-page/SKILL.md`, so every Claude session can use it.
