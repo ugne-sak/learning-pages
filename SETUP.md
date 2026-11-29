@@ -7,7 +7,7 @@ What this publishing setup needs, and where each piece stands.
 - [x] **2. GitHub Pages:** in the repo, go to Settings → Pages → Deploy from a branch → `main` / `(root)`. Do this once, in the browser.
   The site will be at https://ugne-sak.github.io/learning-pages/
 - [x] **3. Git on this Mac:** `gh` is logged in as `ugne-sak` (HTTPS), so `git push` works.
-- [x] **4. `publish-learning-page` skill:** a user-level skill at `~/.claude/skills/publish-learning-page/SKILL.md`, so every Claude session can use it.
+- [x] **4. `publish-learning-page` skill:** a project skill in this repo, at `.claude/skills/publish-learning-page/SKILL.md`. Claude Code sessions opened in this folder load it automatically.
 - [x] **5. One Claude chat per page:** each page is drafted in its own chat (Chat tab / claude.ai), and its artifact is the master copy while it's being worked on. The chats need no setup: they never touch the repo.
 
   | Page | Slug | Published |
