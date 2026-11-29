@@ -29,7 +29,13 @@ The repo never changes on its own. Only the publisher puts pages online.
 1. **[Chat]** Open the page's chat in the **learning pages** Project, e.g. `page - Agent runtime` (each page's chat name is `session` in [`pages.json`](pages.json)).
    Can't find it? Open the page's `artifact_url` from [`pages.json`](pages.json) instead.
 2. **[Chat]** Make your changes until the artifact looks right.
-3. **[Code]** In the publisher session, say **"republish"** plus the page's name, as you'd say it, for example "republish Agent runtime" or "republish the auth page". Pasting the artifact link works too. What happens:
+3. **[Code]** In the publisher session, type the page's name the way you'd say it:
+
+   ```text
+   republish Agent runtime
+   ```
+
+   Pasting the artifact link instead of the name works too. What happens:
    - finds the page's `artifact_url` in `pages.json`
    - reads the latest artifact, through your claude.ai account
    - saves it to the repo and pushes; GitHub Pages puts it online
@@ -41,7 +47,14 @@ Old chat too long and slow? **[Chat]** Start a fresh chat in the Project, paste 
 
 1. **[Chat]** In the **learning pages** Project, start a new chat named `page - <Topic>` and build the page as an artifact.
 2. **[Chat]** When it's ready, copy the artifact link.
-3. **[Code]** In the publisher session, paste the link, say **"publish this as a new learning page"**, and give the chat's name, for example "the chat is page - Kubernetes". The name is optional, but it's recorded in `pages.json` so you can find the chat later.
+3. **[Code]** In the publisher session, type:
+
+   ```text
+   publish this as a new learning page: <artifact link>
+   the chat is page - <Topic>
+   ```
+
+   The chat name is optional, but it's recorded in `pages.json` so you can find the chat later.
 4. **[Code]** Say OK to the web address it suggests, for example `…/pages/kubernetes-basics/`.
 5. **[Browser]** After about a minute, check the live page and the landing page.
 
