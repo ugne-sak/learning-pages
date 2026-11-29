@@ -7,9 +7,9 @@ Explainer pages on topics I've studied, each a single self-contained HTML page.
 ## Pages
 
 <!-- pages:start -->
-- [What is an agent runtime?](https://ugne-sak.github.io/learning-pages/pages/agent-runtime/): From a plain agent loop to an agent runtime: where the loop breaks in real use, and what sessions, workers, sandboxes and events add around it.
-- [Data systems, from first principles](https://ugne-sak.github.io/learning-pages/pages/data-systems/): What a database is, the main kinds, storage and compute, the path from database to warehouse, lake and lakehouse, plus DuckDB, DuckLake and Redis.
-- [Authentication and authorization, from first principles](https://ugne-sak.github.io/learning-pages/pages/authn-authz/): Passwords, sessions and cookies, tokens and JWT, authorization models, OAuth 2.0, OpenID Connect, app registration and Entra ID, through one payroll example.
+- [Agent runtime](https://ugne-sak.github.io/learning-pages/pages/agent-runtime/): How a simple agent loop grows into a runtime.
+- [Data systems](https://ugne-sak.github.io/learning-pages/pages/data-systems/): Databases, warehouses, data lakes and lakehouses.
+- [Authentication and authorization](https://ugne-sak.github.io/learning-pages/pages/authn-authz/): How apps check who you are and what you may do.
 <!-- pages:end -->
 
 ## How I work on pages

@@ -29,8 +29,8 @@ Live site: https://ugne-sak.github.io/learning-pages/
 ```json
 {
   "slug": "authn-authz",
-  "title": "Authentication & authorization",
-  "description": "One sentence on what the page explains.",
+  "title": "Authentication and authorization",
+  "description": "How apps check who you are and what you may do.",
   "updated": "2026-11-29",
   "artifact_url": "https://claude.ai/artifact/…",
   "session": "page - Authentication and authorization"

@@ -48,7 +48,6 @@
           const add = (cls, text) => { if (!text) return; const d = document.createElement('div'); d.className = cls; d.textContent = text; a.append(d); };
           add('title', p.title);
           add('desc', p.description);
-          add('meta', p.updated && `Updated ${p.updated}`);
           li.append(a);
           return li;
         }));

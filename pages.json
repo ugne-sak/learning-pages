@@ -2,24 +2,24 @@
   "pages": [
     {
       "slug": "agent-runtime",
-      "title": "What is an agent runtime?",
-      "description": "From a plain agent loop to an agent runtime: where the loop breaks in real use, and what sessions, workers, sandboxes and events add around it.",
+      "title": "Agent runtime",
+      "description": "How a simple agent loop grows into a runtime.",
       "updated": "2026-11-29",
       "artifact_url": "https://claude.ai/artifact/BbQgbZ8xvrDnnTEEPzwvFJ",
       "session": "page - Agent runtime"
     },
     {
       "slug": "data-systems",
-      "title": "Data systems, from first principles",
-      "description": "What a database is, the main kinds, storage and compute, the path from database to warehouse, lake and lakehouse, plus DuckDB, DuckLake and Redis.",
+      "title": "Data systems",
+      "description": "Databases, warehouses, data lakes and lakehouses.",
       "updated": "2026-11-29",
       "artifact_url": "https://claude.ai/artifact/K24K3do9AkJhyMEbuZYUCM",
       "session": "page - Data systems"
     },
     {
       "slug": "authn-authz",
-      "title": "Authentication and authorization, from first principles",
-      "description": "Passwords, sessions and cookies, tokens and JWT, authorization models, OAuth 2.0, OpenID Connect, app registration and Entra ID, through one payroll example.",
+      "title": "Authentication and authorization",
+      "description": "How apps check who you are and what you may do.",
       "updated": "2026-11-29",
       "artifact_url": "https://claude.ai/artifact/Eju58jvXdG1YNyy8YAmxtR",
       "session": "page - Authentication and authorization"
