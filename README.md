@@ -18,25 +18,28 @@ There are two kinds of Claude sessions:
 
 | | Where | What it's for |
 |---|---|---|
-| **Page chat** | Claude **Chat** tab, in the claude.ai Project **Learning pages**. One chat per page. | Writing and refining the page. Its artifact is the master copy. |
-| **Publisher** | Claude **Code** tab, in the folder `~/Documents/dev/learning-pages`. | Copying a finished artifact into this repo and putting it online. |
+| **[Chat]** page chat | Claude **Chat** tab, in the claude.ai Project **Learning pages**. One chat per page. | Writing and refining the page. Its artifact is the master copy. |
+| **[Code]** publisher session | Claude **Code** tab, in the folder `~/Documents/dev/learning-pages`. | Copying a finished artifact into this repo and putting it online. |
 
 The repo never changes on its own. Only the publisher puts pages online.
 
 ### Update an existing page
 
-1. Open its chat in the **Learning pages** Project. If you can't find it, the page's `artifact_url` in [`pages.json`](pages.json) opens the artifact.
-2. Make your changes there until the artifact looks right.
-3. In the publisher, say: **"republish `<slug>`"**, for example "republish authn-authz".
-4. Wait about a minute, then check the live page.
+1. **[Chat]** Open the page's chat in the **Learning pages** Project.
+   Can't find it? Open the page's `artifact_url` from [`pages.json`](pages.json) instead.
+2. **[Chat]** Make your changes until the artifact looks right.
+3. **[Code]** In the publisher session, say **"republish `<slug>`"**, for example "republish authn-authz".
+4. **[Browser]** After about a minute, check the live page.
 
-If the old chat has become long and slow, start a fresh chat in the Project instead. Paste the artifact link and ask it to keep editing that artifact.
+Old chat too long and slow? **[Chat]** Start a fresh chat in the Project, paste the artifact link, and ask it to keep editing that artifact.
 
 ### Add a new page
 
-1. In the **Learning pages** Project, start a new chat and build the page as an artifact.
-2. When it's ready, paste the artifact link into the publisher and say: **"publish this as a new learning page"**.
-3. Confirm the slug it suggests, for example `kubernetes-basics`. The page appears on the landing page.
+1. **[Chat]** In the **Learning pages** Project, start a new chat and build the page as an artifact.
+2. **[Chat]** When it's ready, copy the artifact link.
+3. **[Code]** In the publisher session, paste the link and say **"publish this as a new learning page"**.
+4. **[Code]** Confirm the slug it suggests, for example `kubernetes-basics`.
+5. **[Browser]** After about a minute, check the live page and the landing page.
 
 ### Rules of thumb
 
