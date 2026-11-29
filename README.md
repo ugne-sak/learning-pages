@@ -8,6 +8,7 @@ Explainer pages on topics I've studied, each a single self-contained HTML page.
 
 <!-- pages:start -->
 - [What is an agent runtime?](https://ugne-sak.github.io/learning-pages/pages/agent-runtime/): From a plain agent loop to an agent runtime: where the loop breaks in real use, and what sessions, workers, sandboxes and events add around it.
+- [Data systems, from first principles](https://ugne-sak.github.io/learning-pages/pages/data-systems/): What a database is, the main kinds, storage and compute, the path from database to warehouse, lake and lakehouse, plus DuckDB, DuckLake and Redis.
 <!-- pages:end -->
 
 ## How it works

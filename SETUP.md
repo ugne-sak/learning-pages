@@ -15,7 +15,7 @@ What this publishing setup needs, and where each piece stands.
   | Page | Slug | Imported |
   |---|---|---|
   | Agent runtime | `agent-runtime` | [x] |
-  | Databases & data lakes | `databases-data-lakes` | [ ] |
+  | Data systems (databases & data lakes) | `data-systems` | [x] |
   | Authentication & authorization | `authn-authz` | [ ] |
 - [ ] **6. `learning-pages` session:** a Claude session in this folder for repo-wide work: the first import of existing artifacts (read each by URL, save to `pages/<slug>/`), the landing page and shared styling.
 - [ ] **7. Sidebar group (optional):** put all the learning-pages sessions in one group in the Claude app.

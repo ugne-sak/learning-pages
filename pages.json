@@ -7,6 +7,14 @@
       "updated": "2026-11-29",
       "artifact_url": "https://claude.ai/artifact/BbQgbZ8xvrDnnTEEPzwvFJ",
       "session": ""
+    },
+    {
+      "slug": "data-systems",
+      "title": "Data systems, from first principles",
+      "description": "What a database is, the main kinds, storage and compute, the path from database to warehouse, lake and lakehouse, plus DuckDB, DuckLake and Redis.",
+      "updated": "2026-11-29",
+      "artifact_url": "https://claude.ai/artifact/K24K3do9AkJhyMEbuZYUCM",
+      "session": ""
     }
   ]
 }
