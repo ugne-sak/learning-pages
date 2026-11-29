@@ -14,7 +14,7 @@ Run from the repo root. The site is served by GitHub Pages from `main`:
 Pages are drafted in Claude chats; the claude.ai **artifact is the master copy**. The repo holds the published copy.
 
 - The user names the page loosely ("republish Agent runtime", "the auth page", "data lakes one") and doesn't know slugs. Match it against `title`, `session`, `slug` and `description` in `pages.json`, or match a pasted artifact link to `artifact_url`. If it's still ambiguous, list the pages by title and ask. Take the match's `artifact_url`.
-- For a new page, the user pastes the artifact link. Propose a slug (lowercase-kebab-case, short), showing it as the page's web address `…/pages/<slug>/`, and confirm it with the user.
+- For a new page, the user pastes the artifact link. If they didn't give the chat's name, ask for it (Code sessions can't see chat titles), but don't block on it: publish with `session` empty and fill it in when they answer. Propose a slug (lowercase-kebab-case, short), showing it as the page's web address `…/pages/<slug>/`, and confirm it with the user.
 - Read the artifact by URL with the Artifact tool (`action: "read"`). It saves the full HTML to a local file and says where.
 - Copy it to `pages/<slug>/index.html`. claude.ai often wraps the page in an extra outer document: a first line `<!doctype html><html><head>…<body>` before the page's own `<!doctype html>`, and a trailing `</body></html>` after the page's own `</html>`. Keep only the page itself, from its own `<!doctype html>` through its own `</html>`. Check the result's first and last lines.
 - On a republish, run `git diff --stat pages/<slug>/` and tell the user roughly what changed. If the repo copy has edits that aren't in the artifact, ask before overwriting them.

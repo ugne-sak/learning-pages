@@ -41,7 +41,7 @@ Old chat too long and slow? **[Chat]** Start a fresh chat in the Project, paste 
 
 1. **[Chat]** In the **learning pages** Project, start a new chat named `page - <Topic>` and build the page as an artifact.
 2. **[Chat]** When it's ready, copy the artifact link.
-3. **[Code]** In the publisher session, paste the link and say **"publish this as a new learning page"**.
+3. **[Code]** In the publisher session, paste the link, say **"publish this as a new learning page"**, and give the chat's name, for example "the chat is page - Kubernetes". The name is optional, but it's recorded in `pages.json` so you can find the chat later.
 4. **[Code]** Say OK to the web address it suggests, for example `…/pages/kubernetes-basics/`.
 5. **[Browser]** After about a minute, check the live page and the landing page.
 
