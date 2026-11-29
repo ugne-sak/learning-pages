@@ -12,7 +12,7 @@ Live site: https://ugne-sak.github.io/learning-pages/
 
 ## Workflow
 
-- Each page is drafted and refined in its own **Claude chat** (Chat tab / claude.ai, in the "Learning pages" Project). While it's being worked on, the claude.ai **artifact is the master copy**. Those chats can't touch this repo.
+- Each page is drafted and refined in its own **Claude chat** (Chat tab / claude.ai, in the "learning pages" Project, named `page - <Topic>`). While it's being worked on, the claude.ai **artifact is the master copy**. Those chats can't touch this repo.
 - **Publishing is pull-based:** when the user says a page is ready, a Code session in this folder reads the artifact by its URL (`artifact_url` in `pages.json`), checks it, saves it to `pages/<slug>/index.html`, commits and pushes to `main`. Use the `publish-learning-page` skill.
 - Don't edit a published page here unless the user asks: the next publish overwrites it from the artifact. A fix made here must also be made in the artifact's chat.
 - Commit only the page's own folder plus `pages.json` / `README.md` / `SETUP.md`. Never `git add -A`.
@@ -33,7 +33,7 @@ Live site: https://ugne-sak.github.io/learning-pages/
   "description": "One sentence on what the page explains.",
   "updated": "2026-11-29",
   "artifact_url": "https://claude.ai/artifact/…",
-  "session": "Name of the Claude chat that owns this page (optional)"
+  "session": "page - Authentication and authorization"
 }
 ```
 

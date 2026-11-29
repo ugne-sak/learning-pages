@@ -16,7 +16,7 @@ What this publishing setup needs, and where each piece stands.
   | Data systems (databases & data lakes) | `data-systems` | [x] |
   | Authentication & authorization | `authn-authz` | [x] |
 - [x] **6. `learning-pages` Code session:** a Claude Code session in this folder that publishes: "republish auth", or paste an artifact link. It reads the artifact, checks it, saves it to `pages/<slug>/`, commits and pushes. Also for repo-wide work: the landing page and shared styling.
-- [ ] **7. Claude Project "Learning pages" (optional):** on claude.ai, create a Project and move the page chats into it, so they're listed in one place. Do this by hand: Code sessions can't manage chats.
+- [x] **7. Claude Project "learning pages":** the page chats live in this claude.ai Project, named `page - <Topic>` (see `session` in `pages.json`). The Project also holds "Publishing learning pages on GitHub", where this setup was planned. Code sessions can't manage chats, so keep this up to date by hand.
 - [x] **8. `CLAUDE.md`:** the conventions for sessions working in this repo.
 
 ## Later

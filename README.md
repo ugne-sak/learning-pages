@@ -18,14 +18,14 @@ There are two kinds of Claude sessions:
 
 | | Where | What it's for |
 |---|---|---|
-| **[Chat]** page chat | Claude **Chat** tab, in the claude.ai Project **Learning pages**. One chat per page. | Writing and refining the page. Its artifact is the master copy. |
+| **[Chat]** page chat | Claude **Chat** tab, in the claude.ai Project **learning pages**. One chat per page, named `page - <Topic>`. | Writing and refining the page. Its artifact is the master copy. |
 | **[Code]** publisher session | Claude **Code** tab, in the folder `~/Documents/dev/learning-pages`. | Copying a finished artifact into this repo and putting it online. |
 
 The repo never changes on its own. Only the publisher puts pages online.
 
 ### Update an existing page
 
-1. **[Chat]** Open the page's chat in the **Learning pages** Project.
+1. **[Chat]** Open the page's chat in the **learning pages** Project, e.g. `page - Agent runtime` (each page's chat name is `session` in [`pages.json`](pages.json)).
    Can't find it? Open the page's `artifact_url` from [`pages.json`](pages.json) instead.
 2. **[Chat]** Make your changes until the artifact looks right.
 3. **[Code]** In the publisher session, say **"republish `<slug>`"**, for example "republish authn-authz".
@@ -35,7 +35,7 @@ Old chat too long and slow? **[Chat]** Start a fresh chat in the Project, paste 
 
 ### Add a new page
 
-1. **[Chat]** In the **Learning pages** Project, start a new chat and build the page as an artifact.
+1. **[Chat]** In the **learning pages** Project, start a new chat named `page - <Topic>` and build the page as an artifact.
 2. **[Chat]** When it's ready, copy the artifact link.
 3. **[Code]** In the publisher session, paste the link and say **"publish this as a new learning page"**.
 4. **[Code]** Confirm the slug it suggests, for example `kubernetes-basics`.

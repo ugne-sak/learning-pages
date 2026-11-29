@@ -6,7 +6,7 @@
       "description": "From a plain agent loop to an agent runtime: where the loop breaks in real use, and what sessions, workers, sandboxes and events add around it.",
       "updated": "2026-11-29",
       "artifact_url": "https://claude.ai/artifact/BbQgbZ8xvrDnnTEEPzwvFJ",
-      "session": ""
+      "session": "page - Agent runtime"
     },
     {
       "slug": "data-systems",
@@ -14,7 +14,7 @@
       "description": "What a database is, the main kinds, storage and compute, the path from database to warehouse, lake and lakehouse, plus DuckDB, DuckLake and Redis.",
       "updated": "2026-11-29",
       "artifact_url": "https://claude.ai/artifact/K24K3do9AkJhyMEbuZYUCM",
-      "session": ""
+      "session": "page - Data systems"
     },
     {
       "slug": "authn-authz",
@@ -22,7 +22,7 @@
       "description": "Passwords, sessions and cookies, tokens and JWT, authorization models, OAuth 2.0, OpenID Connect, app registration and Entra ID, through one payroll example.",
       "updated": "2026-11-29",
       "artifact_url": "https://claude.ai/artifact/Eju58jvXdG1YNyy8YAmxtR",
-      "session": ""
+      "session": "page - Authentication and authorization"
     }
   ]
 }
