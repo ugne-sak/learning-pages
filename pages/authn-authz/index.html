@@ -950,10 +950,98 @@ ol.esteps li{position:relative;display:grid;grid-template-columns:28px minmax(0,
 .cmp2>div:first-child{background:color-mix(in srgb,var(--c1s) 70%,var(--surface))}
 .cmp2>div:last-child{background:color-mix(in srgb,var(--c5s) 70%,var(--surface))}
 .cmp2 b{display:block;margin-bottom:3px}
+.cmp2.pr>div:first-child{background:color-mix(in srgb,var(--c4s) 70%,var(--surface))}
+.cmp2 .tag{display:block;font-size:.76rem;margin-top:6px;color:var(--muted)}
 .cmp2 span{color:var(--muted)}
 @media (max-width:640px){.cmp2{grid-template-columns:1fr}}
 .oa.reg2{max-width:900px}
 .reg2 .rv{font-size:10.8px}
+svg.prt{display:block;width:100%;min-width:520px;max-width:760px;height:auto;margin:6px auto 12px;font-family:"IBM Plex Sans",system-ui,sans-serif}
+details.aside .prt{padding:0 14px;box-sizing:border-box}
+.prt .p0{fill:var(--surface);stroke:var(--muted);stroke-width:1.2}
+.prt .p1{fill:color-mix(in srgb,var(--c4s) 70%,var(--surface));stroke:color-mix(in srgb,var(--c4) 35%,var(--line))}
+.prt .p2{fill:color-mix(in srgb,var(--c5s) 70%,var(--surface));stroke:color-mix(in srgb,var(--c5) 35%,var(--line))}
+.prt .pl{fill:none;stroke:var(--muted);stroke-width:1.2}
+.prt .pt{font-size:13.5px;font-weight:600;fill:var(--ink)}
+.prt .ps{font-size:11.5px;fill:var(--muted)}
+details.aside div.defn{margin:2px 14px 14px;padding:10px 14px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font-size:.95rem}
+.defn b{font-weight:600}
+.cmp2 b .spn{font-weight:400;color:var(--muted);font-size:.92em}
+.cmp2 b:has(.spn){white-space:nowrap;display:block}
+@media (max-width:640px){.cmp2 b:has(.spn){white-space:normal}}
+details.aside ul.ib{margin:0 14px 12px;padding-left:38px;font-size:.93rem}
+details.aside ul.ib li{margin:3px 0}
+.vt{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;margin-right:6px}
+.vt button{font:inherit;font-size:.82rem;padding:5px 11px;border:0;background:var(--surface);color:var(--muted);cursor:pointer}
+.vt button+button{border-left:1px solid var(--line)}
+.vt button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.etw.full .ob,.etw.full .sgs,.etw.full .oac{display:none}
+.etw.full .oa.et{cursor:default}
+.etw.full .oacap{min-height:0}
+.etw .eov{margin:0}
+details.aside div.defn p{margin:0}
+details.aside div.defn p+p{margin-top:6px}
+.pass{display:flex;gap:12px;margin:6px 14px 14px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.pass-ic{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--muted);color:var(--muted);font-size:.75rem;font-weight:700;display:grid;place-items:center;margin-top:1px}
+.pass-b{flex:1;min-width:0}
+.pass-h{margin:0 0 4px !important;font-size:.9rem;font-weight:600;color:var(--ink)}
+.pass-b>div{display:grid;grid-template-columns:140px 1fr;gap:12px;font-size:.88rem;margin:0 0 4px}
+.pass-b>div b{font-weight:600}
+.pass-b>div span{color:var(--ink)}
+@media (max-width:640px){.pass-b>div{grid-template-columns:1fr;gap:2px}}
+.pass-i{margin:0 0 8px !important;font-size:.9rem}
+.reg2 .rcard{fill:color-mix(in srgb,var(--c1s) 70%,var(--surface));stroke:color-mix(in srgb,var(--c1) 30%,var(--line))}
+code.tkc{color:var(--c2);background:var(--c2s)}
+.jdec.rk7 .jk{display:inline-block;width:96px;min-width:0;padding-right:0;white-space:nowrap}
+.rsub{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font-family:"IBM Plex Sans",system-ui,sans-serif;font-weight:500;font-size:.76rem;line-height:1.5;color:var(--c1);background:var(--c1s);vertical-align:1px}
+.jdec.rk7 .jx b code{font-weight:500}
+.rg .rtag{font-size:11px;font-weight:500;fill:var(--c1)}
+.rsub.cl{color:var(--c7);background:var(--c7s)} .rsub.ap{color:var(--c4);background:var(--c4s)}
+.rg .rtag.cl{fill:var(--c7)} .rg .rtag.ap{fill:var(--c4)}
+.rg .rtagb.cl{fill:var(--c7s)} .rg .rtagb.ap{fill:var(--c4s)}
+.tkwrap{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:24px 64px;align-items:start;margin:24px 0 6px}
+@media (max-width:820px){.tkwrap{grid-template-columns:1fr}}
+.oa.tkf{min-width:460px;margin:0 0 6px}
+.tkl,.tkr{min-width:0}
+.tkf .ck{font-size:12px;font-weight:600;fill:var(--ink)}
+.tkf .ar,.tkf .ln{fill:none;stroke:var(--ink);stroke-width:1.2}
+.tkr .mtabs{margin-bottom:12px}
+.tkr .tkh{margin:0 0 6px;font-size:.8rem;font-weight:600;color:var(--c2)}
+.tkrows{display:grid;grid-template-columns:max-content 1fr auto;gap:8px 12px;align-items:center;padding:12px 14px;background:var(--surface);border:1px solid color-mix(in srgb,var(--c2) 35%,var(--line));border-radius:8px}
+.tkrows code{font-size:.8rem;background:none;padding:0}
+.tkrows code.tkc{padding:1px 6px;background:var(--c2s);color:var(--c2);border-radius:4px}
+.tkr .tkn{margin:8px 0 0;font-size:.86rem;color:var(--muted)}
+#tkw .oacap{min-height:4.8em}
+.oaw.full .ob,.oaw.full .sgs,.oaw.full .oac{display:none}
+.oaw.full .oa{cursor:pointer}
+.oaw .eov{margin:0}
+.oiw .q{animation:oaFade .45s ease-out both;animation-delay:var(--qd)}
+.oiw.play .fadeg{opacity:.5}
+.oa .pl.big text{font-size:12px}
+#oauth .hero .lede,#oidc .hero .lede,#entra .hero .lede{min-height:3.2em}
+#oaflow,#oiflow,#enflow{margin-top:0}
+#oauth .hero,#oidc .hero,#entra .hero{padding-bottom:10px;margin-bottom:0}
+.tkr{position:relative}
+.tkr .tkh{margin-bottom:8px}
+.tkr .tkhd{display:flex;align-items:flex-end;gap:18px;margin-bottom:12px}
+.tkr .tkhd .tkh{margin:0;padding:4px 0 9px;font-size:.88rem;font-weight:400;color:var(--muted)}
+.tkr .tkhd .mtabs{margin:0}
+.tkrows{position:relative}
+.tkph2{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 20px;font-size:.88rem;color:var(--muted)}
+.tkr.tkon .tkph2{display:none}
+.tkr:not(.tkon) .tkrows{border-style:dashed;border-color:var(--line);background:transparent}
+.tkr:not(.tkon) .tkrows>code{visibility:hidden}
+.tkr.tkfresh .tkrows>code{animation:oaFade .5s ease-out .8s both}
+.tkok{color:var(--good);font-weight:700;opacity:0;transition:opacity .3s}
+.tkr.tkchk .tkok{opacity:1;transition:opacity .4s ease .5s}
+.tkr:not(.tkon) .tkrows>span:not(.tkph2){visibility:hidden}
+.tkres{opacity:0;visibility:hidden;transition:opacity .3s}
+.tkr.tkchk .tkres{opacity:1;visibility:visible;transition:opacity .4s ease .6s}
+.tkarr{width:2px;height:22px;margin:6px 0 6px 28px;background:var(--ink);position:relative}
+.tkarr::after{content:"";position:absolute;left:-4px;bottom:-6px;border:5px solid transparent;border-top:7px solid var(--ink);border-bottom:0}
+.tkx{margin:8px 0 6px;font-size:.88rem;color:var(--muted)}
+.tkx a{color:var(--accent)}
+.tkout{margin:0;display:inline-block;padding:4px 12px;border-radius:999px;background:var(--good-soft);color:var(--good);font-weight:600;font-size:.9rem}
 .azt p{margin:6px 0 0}
 </style>
 </head>
@@ -1585,13 +1673,14 @@ def my_payslips(user: dict = Depends(require_scope("payslips.read"))):
 <g class="st" data-s="5" style="--d:0.8s"><path class="ln res" d="M678 312L541.0 312.0"/><polygon class="hd" points="532.0,312.0 541.0,308.0 541.0,316.0"/></g><g class="st" data-s="5" style="--d:1s"><g class="fd"><text class="lb" x="605" y="332" text-anchor="middle">Anna’s payslips</text></g></g>
 </svg></div>
   <div class="oactl">
+    <div class="vt" role="group" aria-label="View"><button data-v="full" aria-pressed="true">Full view</button><button data-v="step" aria-pressed="false">Step by step</button></div>
     <button class="ob" data-m="-1" aria-label="Previous step">←</button>
     <div class="sgs"><button class="sg" data-g="1" aria-label="Step 1"></button><button class="sg" data-g="2" aria-label="Step 2"></button><button class="sg" data-g="3" aria-label="Step 3"></button><button class="sg" data-g="4" aria-label="Step 4"></button><button class="sg" data-g="5" aria-label="Step 5"></button></div>
     <button class="ob" data-m="1" aria-label="Next step">→</button>
     <button class="ob" data-r aria-label="Start over">↺</button>
     <span class="oac">Step 1 of 5</span>
   </div>
-  <div class="oacap" aria-live="polite"><p data-c="1">Anna clicks <i>Connect payroll</i>. Her browser calls the tax app’s <code>/connect</code>.</p><p data-c="2" hidden><code>/connect</code> answers with a <b>redirect</b>, which tells the browser to go somewhere else: <code>login.mycompany.com/authorize</code>. That address says which app is asking, for which scope, and where to send Anna back: <code>https://tax.mycompany.com/callback</code>. Anna signs in there and approves. Her password goes only to the sign-in server.</p><p data-c="3" hidden>The sign-in server redirects her browser to the address the tax app asked for in step 2, adding a one-time code: <code>/callback?code=Splx…</code>. As a safety check, that address must also be on a list the tax app registered with the sign-in server in advance. Otherwise anyone could ask for codes to be sent to their own site.</p><p data-c="4" hidden>Inside <code>/callback</code>, the tax app sends the code to the sign-in server and gets a token back. This happens server to server, never through the browser.</p><p data-c="5" hidden><code>/callback</code> stores the token and redirects Anna to <code>/import-income</code>. That calls the payroll API with the token, adds up her payslips and fills the total into her tax return. It can repeat this later, until the token expires.</p></div>
+  <div class="oacap" aria-live="polite"><p class="eov">Anna connects the tax app to payroll: her browser goes to the sign-in server and comes back with a one-time code, the tax app swaps the code for a token, then calls the payroll API with it. Switch to <i>Step by step</i> to follow it one step at a time.</p><p data-c="1">Anna clicks <i>Connect payroll</i>. Her browser calls the tax app’s <code>/connect</code>.</p><p data-c="2" hidden><code>/connect</code> answers with a <b>redirect</b>, which tells the browser to go somewhere else: <code>login.mycompany.com/authorize</code>. That address says which app is asking, for which scope, and where to send Anna back: <code>https://tax.mycompany.com/callback</code>. Anna signs in there and approves. Her password goes only to the sign-in server.</p><p data-c="3" hidden>The sign-in server redirects her browser to the address the tax app asked for in step 2, adding a one-time code: <code>/callback?code=Splx…</code>. As a safety check, that address must also be on a list the tax app registered with the sign-in server in advance. Otherwise anyone could ask for codes to be sent to their own site.</p><p data-c="4" hidden>Inside <code>/callback</code>, the tax app sends the code to the sign-in server and gets a token back. This happens server to server, never through the browser.</p><p data-c="5" hidden><code>/callback</code> stores the token and redirects Anna to <code>/import-income</code>. That calls the payroll API with the token, adds up her payslips and fills the total into her tax return. It can repeat this later, until the token expires.</p></div>
   </div>
 
   <p style="margin-top:18px">The token carries the scope <code>payslips.read</code>, so the tax app can read payslips and nothing else (chapter 5), and Anna can withdraw it any time.</p>
@@ -1668,9 +1757,9 @@ async def import_income(request: Request):
 
 <!-- ============ 7 ============ -->
 <section class="chapter" id="oidc" hidden>
-  <div class="hero"><div><p class="cn">07<small>/ 08</small></p><h2>OpenID Connect</h2><p class="lede">OAuth let the tax app read Anna’s payslips, but it still doesn’t know who Anna is: the access token is meant for the payroll API, not for the tax app. OpenID Connect adds exactly that. It’s the same flow, with a second token that tells the app who signed in.</p></div><svg class="emblem" viewBox="0 0 120 120" aria-hidden="true"><path d="M50 12l10 18 10-18"/><rect class="fs" x="30" y="30" width="60" height="78" rx="10"/><circle class="f" cx="60" cy="58" r="11"/><path d="M42 88c3-9 10-13 18-13s15 4 18 13M46 99h28"/></svg></div>
+  <div class="hero"><div><p class="cn">07<small>/ 08</small></p><h2>OpenID Connect</h2><p class="lede">With OAuth the tax app can read Anna’s payslips, but it still doesn’t know who Anna is. OpenID Connect adds that: the same flow, plus a second token that says who signed in.</p></div><svg class="emblem" viewBox="0 0 120 120" aria-hidden="true"><path d="M50 12l10 18 10-18"/><rect class="fs" x="30" y="30" width="60" height="78" rx="10"/><circle class="f" cx="60" cy="58" r="11"/><path d="M42 88c3-9 10-13 18-13s15 4 18 13M46 99h28"/></svg></div>
 
-  <div class="scroll"><svg class="oa oi" viewBox="0 18 880 362" role="img" aria-label="The OAuth flow from chapter 6. At the token step the sign-in server now returns two tokens: an ID token the tax app reads to know who signed in, and an access token it sends to the payroll API.">
+  <div class="oaw oiw full"><div class="scroll"><svg class="oa oi" id="oiflow" viewBox="0 0 880 380" role="img" aria-label="The OAuth flow from chapter 6. At the token step the sign-in server now returns two tokens: an ID token the tax app reads to know who signed in, and an access token it sends to the payroll API.">
 <g class="bx idp"><rect x="330" y="26" width="220" height="60" rx="8"/><text class="bn" x="440.0" y="53.0" text-anchor="middle">Sign-in server</text><text class="bs" x="440.0" y="70.0" text-anchor="middle">login.mycompany.com</text></g>
 <g class="fadeg">
 <g class="bx "><rect x="20" y="270" width="180" height="60" rx="8"/><text class="bn" x="110.0" y="297.0" text-anchor="middle">Browser</text><text class="bs" x="110.0" y="314.0" text-anchor="middle">Anna</text></g>
@@ -1689,6 +1778,7 @@ async def import_income(request: Request):
 <text class="mt" x="605" y="312" text-anchor="middle">what the app may do</text>
 <g class="pl idt"><rect x="350" y="352" width="75.4" height="20" rx="5"/><text x="387.7" y="366" text-anchor="middle">eyJhbGci…</text></g><text class="lb" x="446" y="366">the ID token stays with the tax app: <tspan class="b">who signed in</tspan></text>
 </svg></div>
+  <div class="oactl"><div class="vt" role="group" aria-label="View"><button data-v="full" aria-pressed="true">Full view</button><button data-v="step" aria-pressed="false">Step by step</button></div><button class="ob" data-r aria-label="Play again">↺</button></div></div>
   <p style="margin-top:14px"><b>Why the tax app needs it:</b> the access token is for the payroll API. With it, the tax app can fetch payslips, but it can’t tell which user is in front of it. The ID token tells it: the user is Anna, with ID 42. The tax app first checks the token (below). Then it looks Anna up in its own user list, adds her if this is her first visit, and gives her a session cookie, as in chapter 3, so she stays signed in.</p>
 <div class="scroll"><svg class="az ck" viewBox="0 0 760 360" role="img" aria-label="The tax app checks the ID token's signature, issuer, audience tax-app, expiry and nonce, then uses sub to know the user is Anna. The payroll API checks the access token's signature, issuer, audience payroll API, expiry and scope, then uses sub to know whose payslips to return.">
 <text class="b h" x="0" y="20">The tax app checks</text><g class="pl idt"><rect x="0" y="52" width="75.4" height="20" rx="5"/><text x="37.7" y="66" text-anchor="middle">eyJhbGci…</text></g><text class="plab idt" x="37.7" y="47" text-anchor="middle">ID token</text><text class="okc" x="0" y="104">✓</text><text class="mono mu" x="20" y="104">signature</text><text class="mu" x="100" y="104">made with the sign-in server’s key</text><text class="okc" x="0" y="130">✓</text><text class="mono mu" x="20" y="130">iss</text><text class="mu" x="100" y="130">login.mycompany.com</text><text class="okc" x="0" y="156">✓</text><text class="mono" x="20" y="156">aud</text><text class="b" x="100" y="156">tax-app: meant for me</text><text class="okc" x="0" y="182">✓</text><text class="mono mu" x="20" y="182">exp</text><text class="mu" x="100" y="182">not expired</text><text class="okc" x="0" y="208">✓</text><text class="mono" x="20" y="208">nonce</text><text class="b" x="100" y="208">the value I sent in step 2</text><text class="mu" x="0" y="246">then uses what it says:</text><text class="mono mu" x="0" y="272">sub</text><text class="mono" x="52" y="272">42</text><text x="200" y="272">→ finds her account</text><text class="mono mu" x="0" y="296">name</text><text class="mono" x="52" y="296">Anna Keller</text><text x="200" y="296">→ greets her</text><text class="mono mu" x="0" y="320">email</text><text class="mono" x="52" y="320">anna@mycompany.com</text><text x="200" y="320">→ can email her</text><text class="mono mu" x="0" y="344">amr</text><text class="mono" x="52" y="344">pwd, mfa</text><text x="200" y="344">→ she used MFA</text>
@@ -1810,31 +1900,32 @@ async def authorize_access_token(request):
   <p class="next">Next: <a href="#register">App registration</a></p>
 </section>
 <section class="chapter" id="register" hidden>
-  <div class="hero"><div><p class="cn">08<small>/ 09</small></p><h2>App registration</h2><p class="lede">The sign-in server in chapters 6 and 7 only deals with apps it already knows. Before any of it works, each app is registered once: a short form, filled in by the app’s team, that the sign-in server then checks every request against.</p></div><svg class="emblem" viewBox="0 0 120 120" aria-hidden="true"><rect x="28" y="20" width="64" height="80" rx="6"/></svg></div>
+  <div class="hero"><div><p class="cn">08<small>/ 09</small></p><h2>App registration</h2><p class="lede">In chapters 6 and 7 the sign-in server already knew the tax app: where to send its codes, how to check its secret, what it may ask for. It knows because each app is <b>registered</b> once, by its own team.</p></div><svg class="emblem" viewBox="0 0 120 120" aria-hidden="true"><rect x="28" y="20" width="64" height="80" rx="6"/></svg></div>
 
-  <div class="scroll"><svg class="oa oi rg reg2" viewBox="0 0 800 314" role="img" aria-label="The sign-in server keeps one registration per app: the tax app's client ID, redirect address, credential and permission, and the payroll API's identifier, scopes and app roles. Each team registers its own app once.">
+  <div class="scroll"><svg class="oa oi rg reg2" viewBox="0 0 800 314" role="img" aria-label="The sign-in server keeps one registration per app. Both get a client ID. The tax app's adds a redirect address, a credential and a permission; the payroll API's adds an identifier, scopes and app roles. Each team registers its own app once.">
 <rect class="rsrv" x="10" y="10" width="780" height="196" rx="10"/>
 <path class="rsrvh" d="M10 20a10 10 0 0 1 10-10h760a10 10 0 0 1 10 10v30H10z"/>
 <text class="rst" x="28" y="35">Sign-in server</text><text class="rss" x="140" y="35">login.mycompany.com · app registrations</text>
-<rect class="rcard" x="30" y="72" width="360" height="104" rx="6"/><text class="rct" x="42" y="94">tax app <tspan class="rk" font-weight="400">· a client: it asks for tokens</tspan></text><text class="rk" x="42" y="114">client ID</text><text class="rv" x="122" y="114">9b41d0e7-…</text><text class="rk" x="42" y="131">redirect</text><text class="rv" x="122" y="131">https://tax.mycompany.com/callback</text><text class="rk" x="42" y="148">credential</text><text class="rv" x="122" y="148">••••••••</text><text class="rk" x="42" y="165">permission</text><text class="rv" x="122" y="165">payslips.read</text>
-<rect class="rcard" x="410" y="72" width="360" height="104" rx="6"/><text class="rct" x="422" y="94">payroll API <tspan class="rk" font-weight="400">· an API: it accepts tokens</tspan></text><text class="rk" x="422" y="114">identifier</text><text class="rv" x="502" y="114">api://payroll-api</text><text class="rk" x="422" y="131">scopes</text><text class="rv" x="502" y="131">payslips.read, salary.read</text><text class="rk" x="422" y="148">app roles</text><text class="rv" x="502" y="148">Employee, HR</text>
+<rect class="rcard" x="30" y="72" width="360" height="104" rx="6"/><text class="rct" x="42" y="94">tax app </text><text class="rk" x="42" y="114">client ID</text><text class="rv" x="122" y="114">9b41d0e7-…</text><text class="rk" x="42" y="131">redirect</text><text class="rv" x="122" y="131">https://tax.mycompany.com/callback</text><text class="rk" x="42" y="148">credential</text><text class="rv" x="122" y="148">••••••••</text><text class="rk" x="42" y="165">permission</text><text class="rv" x="122" y="165">payroll API: payslips.read</text>
+<rect class="rcard" x="410" y="72" width="360" height="104" rx="6"/><text class="rct" x="422" y="94">payroll API </text><text class="rk" x="422" y="114">client ID</text><text class="rv" x="502" y="114">6e2f7a1c-…</text><text class="rk" x="422" y="131">identifier</text><text class="rv" x="502" y="131">api://payroll-api</text><text class="rk" x="422" y="148">scopes</text><text class="rv" x="502" y="148">payslips.read, salary.read</text><text class="rk" x="422" y="165">app roles</text><text class="rv" x="502" y="165">Employee, HR</text>
 <path class="rdash" d="M210 242V209"/><polygon class="rhd" points="210,200 206,209 214,209"/><path class="rdash" d="M590 242V209"/><polygon class="rhd" points="590,200 586,209 594,209"/>
 <text class="mt" x="222" y="226">registered once by its team</text><text class="mt" x="602" y="226">registered once by its team</text>
 <g class="bx dark"><rect x="120" y="246" width="180" height="56" rx="8"/><text class="bn" x="210.0" y="271.0" text-anchor="middle">Tax app</text><text class="bs" x="210.0" y="288.0" text-anchor="middle">tax.mycompany.com</text></g>
 <g class="bx "><rect x="500" y="246" width="180" height="56" rx="8"/><text class="bn" x="590.0" y="271.0" text-anchor="middle">Payroll API</text><text class="bs" x="590.0" y="288.0" text-anchor="middle">api.payroll.mycompany.com</text></g>
-</svg></div>
-  <p style="margin-top:14px">Each line of a registration shows up somewhere in the flow:</p>
-    <div class="jdec reg">
-      <code class="jl h first"><span class="rt2">tax app</span></code><span class="jx h"><span class="jsl c">the app that signs people in and calls APIs</span></span>
-      <code class="jl h"><span class="rk2">client ID</span><span class="rv2">9b41d0e7-…</span></code><span class="jx h">how the tax app introduces itself to the sign-in server in steps 2 and 4</span>
-      <code class="jl h"><span class="rk2">redirect address</span><span class="rv2">https://tax.mycompany.com/callback</span></code><span class="jx h">the only places codes may be sent, checked in step 3</span>
-      <code class="jl h"><span class="rk2">credential</span><span class="rv2">a secret or certificate</span></code><span class="jx h">proves it’s really the tax app in step 4</span>
-      <code class="jl h last"><span class="rk2">permissions</span><span class="rv2">payslips.read</span></code><span class="jx h">what it may request, and what Anna is asked to approve</span>
+<rect class="rtagb cl" x="95.7" y="81" width="96.3" height="18" rx="9"/><text class="rtag cl" x="143.8" y="94" text-anchor="middle">asks for tokens</text><rect class="rtagb ap" x="496.7" y="81" width="98.9" height="18" rx="9"/><text class="rtag ap" x="546.1" y="94" text-anchor="middle">receives tokens</text></svg></div>
+  <p style="margin-top:14px">Every app gets a <b>client ID</b>. The rest of the form depends on whether the app asks for tokens or receives them. Each line is used somewhere in the flow:</p>
+    <div class="jdec reg rk7">
+      <code class="jl h first"><span class="rt2">tax app</span><span class="rsub cl">asks for tokens</span></code><span class="jx h"></span>
+      <code class="jl h"><span class="rk2">client ID</span><span class="rv2">9b41d0e7-…</span></code><span class="jx h"><span class="jk">client ID</span><b>its name</b>: how the sign-in server knows it</span>
+      <code class="jl h"><span class="rk2">redirect address</span><span class="rv2">https://tax.mycompany.com/callback</span></code><span class="jx h"><span class="jk">redirect</span><b>where codes go</b>: only allowed addresses (step 3)</span>
+      <code class="jl h"><span class="rk2">credential</span><span class="rv2">a secret or certificate</span></code><span class="jx h"><span class="jk">credential</span><b>its proof</b>: it’s really the tax app (step 4)</span>
+      <code class="jl h last"><span class="rk2">permission</span><span class="rv2">payroll API: payslips.read</span></code><span class="jx h"><span class="jk">permission</span><b>what it may ask for</b>: always tied to its API</span>
       <code class="jl d gap"></code><span class="jx d"></span>
-      <code class="jl p first"><span class="rt2">payroll API</span></code><span class="jx p"><span class="jsl c">the API that receives tokens</span></span>
-      <code class="jl p"><span class="rk2">identifier</span><span class="rv2">api://payroll-api</span></code><span class="jx p">the audience: tokens for this API carry it in <code>aud</code></span>
-      <code class="jl p"><span class="rk2">scopes</span><span class="rv2">payslips.read, salary.read</span></code><span class="jx p">the permissions it defines, which apps can request</span>
-      <code class="jl p last"><span class="rk2">app roles</span><span class="rv2">Employee, HR</span></code><span class="jx p">assigned to people, for example Clara, and sent in <code>roles</code></span>
+      <code class="jl p first"><span class="rt2">payroll API</span><span class="rsub ap">receives tokens</span></code><span class="jx p"></span>
+      <code class="jl p"><span class="rk2">client ID</span><span class="rv2">6e2f7a1c-…</span></code><span class="jx p"><span class="jk">client ID</span><b>its name</b>: every app has one</span>
+      <code class="jl p"><span class="rk2">identifier</span><span class="rv2">api://payroll-api</span></code><span class="jx p"><span class="jk">identifier</span><b>→ <code>aud</code></b>: tokens must be addressed to it</span>
+      <code class="jl p"><span class="rk2">scopes</span><span class="rv2">payslips.read, salary.read</span></code><span class="jx p"><span class="jk">scopes</span><b>→ <code>scope</code></b>: what a calling app may do here</span>
+      <code class="jl p last"><span class="rk2">app roles</span><span class="rv2">Employee, HR</span></code><span class="jx p"><span class="jk">app roles</span><b>→ <code>roles</code></b>: what kind of user the caller is</span>
     </div>
   <details class="aside">
     <summary><span class="ai">i</span>What the redirect address is for</summary>
@@ -1859,13 +1950,76 @@ Location: https://tax.mycompany.com/callback?code=SplxlOBeZQQYbYS6WxSbIA
   </details>
   <p class="note">The registration also explains two checks from chapter 6: the sign-in server only sends codes to a registered redirect address, and only hands out tokens to an app that proves it has the registered credential.</p>
 
+  <h3>Who may use it</h3>
+  <p>On top of the registration, the company decides who may actually use each app:</p>
+    <div class="jdec reg use rk7">
+      <code class="jl e first"><span class="rt2">payroll API</span><span class="rsub ap">who holds which of its roles</span></code><span class="jx e"></span>
+      <code class="jl e"><span class="rk2">All staff</span><span class="rv2">→ Employee</span></code><span class="jx e"><span class="jk">All staff</span><b>Employee</b>: their own payslips</span>
+      <code class="jl e last"><span class="rk2">HR team</span><span class="rv2">→ HR</span></code><span class="jx e"><span class="jk">HR team</span><b>HR</b>: everyone’s payslips</span>
+      <code class="jl d gap"></code><span class="jx d"></span>
+      <code class="jl e first"><span class="rt2">tax app</span><span class="rsub cl">which permissions were approved</span></code><span class="jx e"></span>
+      <code class="jl e"><span class="rk2">permission</span><span class="rv2">payroll API: payslips.read</span></code><span class="jx e"><span class="jk">permission</span><b>API + scope</b>: stored together</span>
+      <code class="jl e last"><span class="rk2">consent</span><span class="rv2">✓ admin, for everyone</span></code><span class="jx e"><span class="jk">consent</span><b>by an admin</b>: employees aren’t asked one by one</span>
+    </div>
+  <p class="note">Roles go to groups, not people, so a new hire only joins the right group.</p>
+
+  <h3>From registration to token</h3>
+  <p>When the tax app asks for a token, the sign-in server combines all of this into the token, and the payroll API only checks the token, as in chapters 4 and 5. Step through it, and switch between Anna and Clara:</p>
+  <div class="oaw" id="tkw"><div class="tkwrap">
+    <div class="tkl">
+      <div class="scroll"><svg class="oa oi tkf" id="tkflow" viewBox="0 0 560 330" role="img" aria-label="The tax app asks the sign-in server for a token for the payroll API on behalf of a user, receives it, and sends it to the payroll API, which checks it.">
+<g class="bx idp"><rect x="190" y="8" width="180" height="54" rx="8"/><text class="bn" x="280.0" y="32.0" text-anchor="middle">Sign-in server</text><text class="bs" x="280.0" y="49.0" text-anchor="middle">login.mycompany.com</text></g>
+<g class="bx dark"><rect x="0" y="262" width="170" height="56" rx="8"/><text class="bn" x="85.0" y="287.0" text-anchor="middle">Tax app</text><text class="bs" x="85.0" y="304.0" text-anchor="middle">tax.mycompany.com</text></g>
+<g class="bx "><rect x="390" y="262" width="170" height="56" rx="8"/><text class="bn" x="475.0" y="287.0" text-anchor="middle">Payroll API</text><text class="bs" x="475.0" y="304.0" text-anchor="middle">api.payroll.mycompany.com</text></g>
+<g class="st" data-s="1" style="--d:0s"><path class="ln" d="M60 260L199.6 71.2" pathLength="1"/><polygon class="hd" points="205,64 202.9,73.6 196.4,68.9"/></g>
+<g class="st" data-s="1" style="--d:0.4s"><g class="fd"><text class="lb" x="180" y="28" text-anchor="end">“a token for the payroll API,</text><text class="lb" x="180" y="44" text-anchor="end">for <tspan class="who">Anna</tspan>”</text></g></g>
+<g class="st" data-s="2" style="--d:0s"><g class="fd"><text class="ck" x="380" y="22">checks its records</text><text class="mt" x="380" y="40">✓ tax app: payslips.read</text><text class="mt" x="380" y="56">✓ <tspan class="who">Anna</tspan>: <tspan class="whor">Employee</tspan></text></g></g>
+<g class="st" data-s="2" style="--d:0.5s"><path class="ln" d="M245 64L115.1 252.6" pathLength="1"/><polygon class="hd" points="110,260 111.8,250.3 118.4,254.9"/></g>
+<g class="st" data-s="2" style="--d:0.9s"><g class="mv" style="--dx:10px;--dy:-22px"><g class="pl tk big"><rect x="176" y="156" width="162.5" height="24" rx="6"/><text x="257.25" y="172.5" text-anchor="middle">eyJhbGciOiJSUzI1Ni…</text></g><text class="plab tk" x="257.25" y="151" text-anchor="middle">token</text></g></g>
+<g class="st" data-s="3" style="--d:0s"><path class="ln" d="M172 282L379.0 282.0" pathLength="1"/><polygon class="hd" points="388,282 379.0,286.0 379.0,278.0"/></g>
+<g class="st" data-s="3" style="--d:0.4s"><g class="mv" style="--dx:-24px;--dy:0px"><g class="pl tk big"><rect x="190" y="252" width="185.0" height="24" rx="6"/><text x="282.5" y="268.5" text-anchor="middle">Bearer eyJhbGciOiJSUz…</text></g></g></g>
+<g class="st" data-s="4" style="--d:0s"><g class="fd"><text class="ck" x="475" y="150" text-anchor="middle">checks the token</text><text class="mt" x="420" y="172" text-anchor="start">✓ signature</text><text class="mt" x="420" y="190" text-anchor="start">✓ aud = payroll API</text><text class="mt" x="420" y="208" text-anchor="start">✓ scope: payslips.read</text><text class="mt" x="420" y="226">✓ roles: <tspan class="whor">Employee</tspan></text></g></g>
+<g class="st" data-s="4" style="--d:0.6s"><path class="ln res" d="M388 306L181.0 306.0"/><polygon class="hd" points="172,306 181.0,302.0 181.0,310.0"/></g>
+<g class="st" data-s="4" style="--d:1s"><g class="fd"><text class="lb" x="280" y="324" text-anchor="middle" ><tspan class="whores">Anna’s own payslips</tspan></text></g></g>
+</svg></div>
+      <div class="oactl">
+        <button class="ob" data-m="-1" aria-label="Previous step">←</button>
+        <div class="sgs"><button class="sg" data-g="1" aria-label="Step 1"></button><button class="sg" data-g="2" aria-label="Step 2"></button><button class="sg" data-g="3" aria-label="Step 3"></button><button class="sg" data-g="4" aria-label="Step 4"></button></div>
+        <button class="ob" data-m="1" aria-label="Next step">→</button>
+        <button class="ob" data-r aria-label="Start over">↺</button>
+        <span class="oac">Step 1 of 4</span>
+      </div>
+    </div>
+    <div class="tkr">
+      <div class="tkhd"><span class="tkh">access token for</span><div class="mtabs" role="tablist" aria-label="Choose a user">
+        <button role="tab" data-u="anna" aria-selected="true">Anna</button>
+        <button role="tab" data-u="clara" aria-selected="false">Clara</button>
+      </div></div>
+      <div data-tu="anna"><div class="tkrows"><span class="tkph2">It appears here once the sign-in server issues it, in step 2.</span>
+<code class="tkc">sub</code><code>42 (Anna)</code><span></span>
+<code class="tkc">aud</code><code>api://payroll-api</code><span class="tkok">✓</span>
+<code class="tkc">scope</code><code>payslips.read</code><span class="tkok">✓</span>
+<code class="tkc">roles</code><code>["Employee"]</code><span class="tkok">✓</span>
+</div><div class="tkres"><div class="tkarr" aria-hidden="true"></div><p class="tkx">The payroll API applies its own rules, from <a href="#authorization">chapter 5</a>: <code>payslips.read</code> lets the tax app read payslips, and the role <b>Employee</b> limits that to Anna’s own.</p><p class="tkout">Anna’s own payslips only</p></div></div>
+      <div data-tu="clara" hidden><div class="tkrows"><span class="tkph2">It appears here once the sign-in server issues it, in step 2.</span>
+<code class="tkc">sub</code><code>57 (Clara)</code><span></span>
+<code class="tkc">aud</code><code>api://payroll-api</code><span class="tkok">✓</span>
+<code class="tkc">scope</code><code>payslips.read</code><span class="tkok">✓</span>
+<code class="tkc">roles</code><code>["Employee", "HR"]</code><span class="tkok">✓</span>
+</div><div class="tkres"><div class="tkarr" aria-hidden="true"></div><p class="tkx">The payroll API applies its own rules, from <a href="#authorization">chapter 5</a>: <code>payslips.read</code> lets the tax app read payslips, and the role <b>HR</b> lifts the limit to one’s own.</p><p class="tkout">everyone’s payslips</p></div></div>
+    </div>
+  </div>
+  <div class="oacap" aria-live="polite"><p data-c="1">The tax app asks the sign-in server for a token for the payroll API, on behalf of <span class="who">Anna</span>.</p><p data-c="2" hidden>The sign-in server checks its records: the tax app was approved for <code>payslips.read</code>, and <span class="who">Anna</span> holds <span class="whor">Employee</span>. It signs a token with exactly that and sends it back.</p><p data-c="3" hidden>The tax app calls the payroll API with the token. It never reads the token itself.</p><p data-c="4" hidden>The payroll API checks the token on its own, without asking the sign-in server: the signature, that it’s addressed to the payroll API, the scope, and the roles. <span class="whores2">Anna has only Employee, so she gets her own payslips.</span></p></div>
+  </div>
+
   <h3>Who fills it in</h3>
   <ul class="plain">
     <li><b>The tax app’s team</b> registers the tax app: its redirect address, its credential, and what it wants to ask for.</li>
-    <li><b>The payroll team</b> registers the payroll API: its scopes and its app roles.</li>
-    <li><b>An admin</b> of the company can approve the tax app’s request once for everyone, so employees aren’t asked one by one. That’s <b>admin consent</b>.</li>
+    <li><b>The payroll team</b> registers the payroll API: its identifier, scopes and app roles.</li>
+    <li><b>The company’s admin</b> decides who may use them: assigns the roles to groups, and approves the tax app’s permission once for everyone. That’s <b>admin consent</b>.</li>
   </ul>
 
+  <p>Every sign-in server works this way. Chapter 9 does it for real in Entra ID, which keeps the registration and the company’s decisions as two separate objects: the app registration and the enterprise application.</p>
 
   <p class="next">Next: <a href="#entra">Entra ID</a></p>
 </section>
@@ -1873,9 +2027,9 @@ Location: https://tax.mycompany.com/callback?code=SplxlOBeZQQYbYS6WxSbIA
 <!-- ============ 9 ============ -->
 <!-- ============ 8 ============ -->
 <section class="chapter" id="entra" hidden>
-  <div class="hero"><div><p class="cn">09<small>/ 09</small></p><h2>Microsoft Entra ID</h2><p class="lede">In most companies, the sign-in server from chapters 6 to 8 is Microsoft Entra ID, formerly Azure Active Directory. It runs the same OAuth and OpenID Connect flows. What it adds is everything around them: the company’s users, a registration for every app, and permissions that admins manage in one place.</p></div><svg class="emblem" viewBox="0 0 120 120" aria-hidden="true"><path class="fs" d="M32 92a22 22 0 0 1 1-44 28 28 0 0 1 54-5 22 22 0 0 1 2 49z"/><circle class="f" cx="46" cy="70" r="8"/><path d="M54 70h24M72 70v7M78 70v7"/></svg></div>
+  <div class="hero"><div><p class="cn">09<small>/ 09</small></p><h2>Microsoft Entra ID</h2><p class="lede">In most companies the sign-in server is Microsoft Entra ID, formerly Azure AD: the same OAuth and OpenID Connect flows, plus the company’s users, app registrations and permissions.</p></div><svg class="emblem" viewBox="0 0 120 120" aria-hidden="true"><path class="fs" d="M32 92a22 22 0 0 1 1-44 28 28 0 0 1 54-5 22 22 0 0 1 2 49z"/><circle class="f" cx="46" cy="70" r="8"/><path d="M54 70h24M72 70v7M78 70v7"/></svg></div>
 
-  <div class="scroll"><svg class="oa oi en" viewBox="0 18 880 400" role="img" aria-label="The same flow as chapters 6 and 7, with Entra ID as the sign-in server. Entra holds the company's users, and both the tax app and the payroll API are registered in it.">
+  <div class="scroll"><svg class="oa oi en" id="enflow" viewBox="0 0 880 418" role="img" aria-label="The same flow as chapters 6 and 7, with Entra ID as the sign-in server. Entra holds the company's users, and both the tax app and the payroll API are registered in it.">
 <g class="fadeg">
 <g class="bx "><rect x="20" y="270" width="180" height="60" rx="8"/><text class="bn" x="110.0" y="297.0" text-anchor="middle">Browser</text><text class="bs" x="110.0" y="314.0" text-anchor="middle">Anna</text></g>
 <path class="ar " d="M200 286L339.0 286.0"/><polygon class="hd " points="348,286 339.0,290.0 339.0,282.0"/><path class="ar " d="M108 268L330.9 95.5"/><polygon class="hd " points="338,90 333.3,98.7 328.4,92.3"/><path class="ar " d="M372 90L149.1 262.5"/><polygon class="hd " points="142,268 146.7,259.3 151.6,265.7"/><path class="ar " d="M200 312L339.0 312.0"/><polygon class="hd " points="348,312 339.0,316.0 339.0,308.0"/>
@@ -1901,28 +2055,53 @@ Location: https://tax.mycompany.com/callback?code=SplxlOBeZQQYbYS6WxSbIA
 <text class="sect st2 kp" data-s="2" x="30" y="222">Groups</text><g class="st2 kp" data-s="2"><rect class="rcard" x="30" y="230" width="200" height="90" rx="6"/><text class="rk" x="42" y="252">group</text><text class="rk" x="110" y="252">members</text><text class="rct" x="42" y="274">All staff</text><text class="rv" x="110" y="274">Anna, Ben,</text><text class="rv" x="110" y="290">Clara, Dev</text><text class="rct" x="42" y="310">HR team</text><text class="rv" x="110" y="310">Clara</text><g class="badge"><circle cx="216" cy="246" r="9"/><text x="216" y="250" text-anchor="middle">2</text></g></g>
 <text class="sect st2 kr" data-s="3" x="250" y="72">App registrations</text>
 <g class="st2 kr" data-s="3"><rect class="rcard" x="250" y="80" width="232" height="122" rx="6"/><text class="rct" x="262" y="102">payroll API</text><text class="rk" x="262" y="122">client ID</text><text class="rv" x="341" y="122">6e2f7a1c-…</text><text class="rk" x="262" y="139">identifier</text><text class="rv" x="341" y="139">api://payroll-api</text><text class="rk" x="262" y="156">scopes</text><text class="rv" x="341" y="156">Payslips.Read</text><text class="rv" x="341" y="173">Salary.Read</text><text class="rk" x="262" y="190">app roles</text><text class="rv" x="341" y="190">Employee, HR</text><g class="badge"><circle cx="468" cy="96" r="9"/><text x="468" y="100" text-anchor="middle">3</text></g></g>
-<g class="st2 kr" data-s="5"><rect class="rcard" x="500" y="80" width="280" height="122" rx="6"/><text class="rct" x="512" y="102">tax app</text><text class="rk" x="512" y="122">client ID</text><text class="rv" x="591" y="122">9b41d0e7-…</text><text class="rk" x="512" y="139">redirect</text><text class="rv" x="591" y="139">tax.mycompany.com/callback</text><text class="rk" x="512" y="156">secret</text><text class="rv" x="591" y="156">••••••••</text><text class="rk" x="512" y="173">permission</text><text class="rv" x="591" y="173">Payslips.Read</text><g class="badge"><circle cx="766" cy="96" r="9"/><text x="766" y="100" text-anchor="middle">5</text></g></g>
-<text class="sect st2 ke" data-s="4" x="250" y="222">Enterprise applications</text>
+<g class="st2 kr" data-s="5"><rect class="rcard" x="500" y="80" width="280" height="122" rx="6"/><text class="rct" x="512" y="102">tax app</text><text class="rk" x="512" y="122">client ID</text><text class="rv" x="591" y="122">9b41d0e7-…</text><text class="rk" x="512" y="139">redirect</text><text class="rv" x="591" y="139">tax.mycompany.com/callback</text><text class="rk" x="512" y="156">secret</text><text class="rv" x="591" y="156">••••••••</text><text class="rk" x="512" y="173">permission</text><text class="rv" x="591" y="173">Payroll API: Payslips.Read</text><g class="badge"><circle cx="766" cy="96" r="9"/><text x="766" y="100" text-anchor="middle">5</text></g></g>
+<text class="sect st2 ke" data-s="4" x="250" y="222">Enterprise applications <tspan font-weight="400">(service principals)</tspan></text>
 <g class="st2 ke" data-s="4"><rect class="rcard" x="250" y="230" width="232" height="90" rx="6"/><text class="rct" x="262" y="252">payroll API</text><text class="rk" x="262" y="272">users and groups</text><text class="rk" x="380" y="272">app role</text><text class="rv" x="262" y="292">All staff</text><text class="rv" x="380" y="292">Employee</text><text class="rv" x="262" y="310">HR team</text><text class="rv" x="380" y="310">HR</text><g class="badge"><circle cx="468" cy="246" r="9"/><text x="468" y="250" text-anchor="middle">4</text></g></g>
-<g class="st2 ke" data-s="6"><rect class="rcard" x="500" y="230" width="280" height="90" rx="6"/><text class="rct" x="512" y="252">tax app</text><text class="rk" x="512" y="272">permission</text><text class="rv" x="591" y="272">Payslips.Read</text><text class="rk" x="512" y="289">consent</text><text class="rv" x="591" y="289">✓ admin, for everyone</text><g class="badge"><circle cx="766" cy="246" r="9"/><text x="766" y="250" text-anchor="middle">6</text></g></g>
+<g class="st2 ke" data-s="6"><rect class="rcard" x="500" y="230" width="280" height="90" rx="6"/><text class="rct" x="512" y="252">tax app</text><text class="rk" x="512" y="272">permission</text><text class="rv" x="591" y="272">Payroll API: Payslips.Read</text><text class="rk" x="512" y="289">consent</text><text class="rv" x="591" y="289">✓ admin, for everyone</text><g class="badge"><circle cx="766" cy="246" r="9"/><text x="766" y="250" text-anchor="middle">6</text></g></g>
 </svg></div>
   <div class="oactl">
+    <div class="vt" role="group" aria-label="View"><button data-v="full" aria-pressed="true">Full view</button><button data-v="step" aria-pressed="false">Step by step</button></div>
     <button class="ob" data-m="-1" aria-label="Previous step">←</button>
     <div class="sgs"><button class="sg" data-g="1" aria-label="Step 1"></button><button class="sg" data-g="2" aria-label="Step 2"></button><button class="sg" data-g="3" aria-label="Step 3"></button><button class="sg" data-g="4" aria-label="Step 4"></button><button class="sg" data-g="5" aria-label="Step 5"></button><button class="sg" data-g="6" aria-label="Step 6"></button></div>
     <button class="ob" data-m="1" aria-label="Next step">→</button>
     <button class="ob" data-r aria-label="Start over">↺</button>
     <span class="oac">Step 1 of 6</span>
   </div>
-  <div class="oacap" aria-live="polite"><div data-c="1"><p class="ect"><b>Create the tenant.</b> A tenant is the company’s own private space inside Entra: its own users, apps and settings, kept apart from every other company that uses Entra. It gets a tenant ID and its own sign-in address, and everything from the next steps lives inside it.</p></div><div data-c="2" hidden><p><b>Add users and groups.</b> Each person gets one account to sign in with, with MFA switched on. Then come groups, which are just named lists of people: <i>All staff</i> holds everyone, <i>HR team</i> holds Clara. Access is later given to groups rather than to people, so a new hire only needs to join the right group. Dev, the IT admin, is the one doing all these steps.</p></div><div data-c="3" hidden><p><b>Register the payroll API.</b> Registering is how Entra learns an app exists, and every app gets a <b>client ID</b>. Because the payroll API <i>receives</i> tokens, its registration also defines what every token sent to it will carry:</p><ul class="ecb"><li><b>identifier</b> → <code>aud</code>: the token must be addressed to the payroll API, or the API rejects it</li><li><b>scopes</b> → <code>scp</code>: what the calling app may do in the payroll API for the user, such as <code>Payslips.Read</code></li><li><b>app roles</b> → <code>roles</code>: what kind of user the caller is. The API uses it to decide what each one may see and do: <i>Employee</i> their own payslips, <i>HR</i> everyone’s</li></ul><p>The roles are only defined here; nobody has them yet. There’s no redirect address and no secret: those are for apps that <i>ask</i> for tokens, and the payroll API never does. It only checks the tokens it receives, with Entra’s public keys.</p></div><div data-c="4" hidden><p><b>Hand out the roles.</b> Every registered app also gets an <b>enterprise application</b>: its page in this tenant for deciding who gets what. On the payroll API’s, under <i>Users and groups</i>:</p><ul class="ecb"><li>the group <b>All staff</b> gets the role <b>Employee</b></li><li>the group <b>HR team</b> gets the role <b>HR</b></li></ul><p>With <b>assignment required</b> switched on, anyone without a role gets no payroll token at all. Everyone else gets their roles in the token’s <code>roles</code> claim, from step 3:</p><ul class="ecb"><li><b>Clara</b>: <code>roles: ["Employee", "HR"]</code>, so the check from chapter 5 lets her see everyone’s payslips</li><li><b>Anna</b>: <code>roles: ["Employee"]</code>, so she sees only her own</li></ul><p>Groups describe the company and are reused by many apps; roles are each app’s own vocabulary. This page connects the two.</p></div><div data-c="5" hidden><p><b>Register the tax app.</b> This is the other half of the form, for an app that <i>asks</i> for tokens:</p><ul class="ecb"><li><b>client ID</b>: how it introduces itself to Entra</li><li><b>redirect address</b>: where codes may be sent after sign-in</li><li><b>secret</b>: proves it’s really the tax app</li><li><b>permission</b>: what it will ask for: <code>Payslips.Read</code></li></ul><p>It has no identifier, because nobody asks for tokens addressed to the tax app.</p></div><div data-c="6" hidden><p><b>Grant consent.</b> The tax app’s enterprise application lists the permission it asks for, <code>Payslips.Read</code>. An admin approves it once for everyone, so employees aren’t asked one by one. Everything from chapters 6 and 7 now works, and the IDs go into the code below.</p></div></div>
+  <div class="oacap" aria-live="polite"><p class="eov">This is mycompany’s tenant once it’s set up: its <b>users</b> and <b>groups</b>, a <b>registration</b> for each app, and each app’s <b>enterprise application</b>, which hands out roles and approved permissions. Switch to <i>Step by step</i> to see how it’s built, in order.</p><div data-c="1"><p class="ect"><b>Create the tenant.</b> A tenant is the company’s own private space inside Entra: its own users, apps and settings, kept apart from every other company that uses Entra. It gets a tenant ID and its own sign-in address, and everything from the next steps lives inside it.</p></div><div data-c="2" hidden><p><b>Add users and groups.</b> Each person gets one account to sign in with, with MFA switched on. Then come groups, which are just named lists of people: <i>All staff</i> holds everyone, <i>HR team</i> holds Clara. Access is later given to groups rather than to people, so a new hire only needs to join the right group. Dev, the IT admin, is the one doing all these steps.</p></div><div data-c="3" hidden><p><b>Register the payroll API.</b> Registering is how Entra learns an app exists, and every app gets a <b>client ID</b>. Because the payroll API <i>receives</i> tokens, its registration also defines what every token sent to it will carry:</p><ul class="ecb"><li><b>identifier</b> → <code>aud</code>: the token must be addressed to the payroll API, or the API rejects it</li><li><b>scopes</b> → <code>scp</code>: what the calling app may do in the payroll API for the user, such as <code>Payslips.Read</code></li><li><b>app roles</b> → <code>roles</code>: what kind of user the caller is. The API uses it to decide what each one may see and do: <i>Employee</i> their own payslips, <i>HR</i> everyone’s</li></ul><p>The roles are only defined here; nobody has them yet. There’s no redirect address and no secret: those are for apps that <i>ask</i> for tokens, and the payroll API never does. It only checks the tokens it receives, with Entra’s public keys.</p></div><div data-c="4" hidden><p><b>Hand out the roles.</b> Every registered app also gets an <b>enterprise application</b>: its page in this tenant for deciding who gets what. On the payroll API’s, under <i>Users and groups</i>:</p><ul class="ecb"><li>the group <b>All staff</b> gets the role <b>Employee</b></li><li>the group <b>HR team</b> gets the role <b>HR</b></li></ul><p>With <b>assignment required</b> switched on, anyone without a role gets no payroll token at all. Everyone else gets their roles in the token’s <code>roles</code> claim, from step 3:</p><ul class="ecb"><li><b>Clara</b>: <code>roles: ["Employee", "HR"]</code>, so the check from chapter 5 lets her see everyone’s payslips</li><li><b>Anna</b>: <code>roles: ["Employee"]</code>, so she sees only her own</li></ul><p>Groups describe the company and are reused by many apps; roles are each app’s own vocabulary. This page connects the two.</p></div><div data-c="5" hidden><p><b>Register the tax app.</b> This is the other half of the form, for an app that <i>asks</i> for tokens:</p><ul class="ecb"><li><b>client ID</b>: how it introduces itself to Entra</li><li><b>redirect address</b>: where codes may be sent after sign-in</li><li><b>secret</b>: proves it’s really the tax app</li><li><b>permission</b>: what it will ask for: <code>Payslips.Read</code></li></ul><p>It has no identifier, because nobody asks for tokens addressed to the tax app.</p></div><div data-c="6" hidden><p><b>Grant consent.</b> The tax app’s enterprise application lists the permission it asks for, <code>Payslips.Read</code>. An admin approves it once for everyone, so employees aren’t asked one by one. Everything from chapters 6 and 7 now works, and the IDs go into the code below.</p></div></div>
   </div>
   <details class="aside">
-    <summary><span class="ai">i</span>App registration or enterprise application?</summary>
-    <p>Every app appears twice in Entra, because two questions are kept apart:</p>
+    <summary><span class="ai">i</span>App registration or enterprise application (service principal)?</summary>
+    <p>Every app appears twice in Entra:</p>
     <div class="cmp2">
-      <div><b>App registration</b><span>What the app <i>is</i>: its client ID, redirect address, secret, scopes and app roles. Written once by the app’s developers.</span></div>
-      <div><b>Enterprise application</b><span>How it’s used <i>in this company</i>: who may sign in to it, which roles they hold, which permissions an admin approved. Managed by the company’s admins.</span></div>
+      <div><b>App registration</b><span>What the app <i>is</i>. Written once by its developers.</span></div>
+      <div><b>Enterprise application <span class="spn">(service principal)</span></b><span>The company’s settings for the app: who may use it, and what it may use. Managed by its admins.</span></div>
     </div>
-    <p>When you register an app in your own tenant, Entra creates its enterprise application automatically. An outside app is registered by its maker in their own tenant; your company only gets the enterprise application, which appears when someone first consents to the app. Technically it’s called a <b>service principal</b>, and it’s what Entra looks at when it issues tokens for the app.</p>
+    <p>What an enterprise application holds depends on the app’s role, which is why the two in the picture look different:</p>
+    <ul class="ecb ib">
+      <li><b>For an API</b>, like the payroll API: who holds which of its roles. All staff → Employee, HR team → HR.</li>
+      <li><b>For a client</b>, like the tax app: which permissions it was granted, on which API. <i>Payroll API: Payslips.Read</i>, approved by an admin.</li>
+    </ul>
+    <p>Each permission is stored together with its API, as “the tax app may use the payroll API with <code>Payslips.Read</code>”. When the tax app asks for a token, Entra checks that record and writes both halves into the token: the API as <code>aud</code>, the permission as <code>scp</code>. Registering an app in your own tenant creates both entries automatically.</p>
+    <div class="pass"><span class="pass-ic" aria-hidden="true">!</span><div class="pass-b">
+      <p class="pass-i">The service principal is the app’s identity. The app registration can sound like one too, since it has the client ID and the secret, but it isn’t. It only describes the app:</p>
+      <div><b>App registration</b><span>The app’s <i>definition</i>: its client ID, secret, redirect address, scopes and roles. It describes the app. Nothing can be granted to it directly.</span></div>
+      <div><b>Service principal</b><span>The app’s <i>identity inside one tenant</i>, created from that definition. This is the object that actually signs in, gets roles assigned, gets consent recorded, and shows up in the sign-in logs.</span></div>
+    </div></div>
+  </details>
+  <details class="aside">
+    <summary><span class="ai">i</span>Why is it called a service principal?</summary>
+    <div class="defn"><p><b>Principal</b>: anything that can sign in and be given permissions. Something Entra can say yes or no to.</p></div>
+    <p>In other words, a principal is an identity that Entra can recognise when it signs in (authentication), and then give or refuse permissions (authorization). The two words just come from different angles:</p>
+    <ul class="ecb ib"><li><b>Identity</b> is the general idea: <i>who or what</i> something is. Anna, the payroll job, the tax app.</li><li><b>Principal</b> is the security term for that identity as an object in the directory, the thing that permissions and role assignments are actually attached to.</li></ul>
+    <p>It’s a general security term, and it comes in two everyday kinds:</p>
+    <div class="scroll"><svg class="prt" viewBox="0 0 760 168" role="img" aria-label="A principal is either a user principal, a person like Anna, or a service principal, an app in this tenant.">
+<rect class="p0" x="310" y="8" width="140" height="36" rx="18"/><text class="pt" x="380" y="31" text-anchor="middle">principal</text>
+<path class="pl" d="M380 48V66H200V86M380 66H560V86"/>
+<rect class="p1" x="40" y="86" width="320" height="76" rx="10"/><text class="pt" x="58" y="110">user principal</text><text class="ps" x="58" y="130">a person, like Anna; her sign-in name is her</text><text class="ps" x="58" y="148">user principal name: anna@mycompany.com</text>
+<rect class="p2" x="400" y="86" width="320" height="76" rx="10"/><text class="pt" x="418" y="110">service principal</text><text class="ps" x="418" y="130">an app inside this tenant; roles, consent and</text><text class="ps" x="418" y="148">sign-in logs attach to it</text>
+</svg></div>
+    <p>So the payroll API’s enterprise application <i>is</i> its service principal: the admin center shows the friendly name, the APIs and docs use the technical one. An app also signs in <i>as</i> its service principal when no user is involved, like the nightly payroll job; a managed identity, at the end of this chapter, is a service principal that Azure manages for you.</p>
   </details>
 
   <h3>The access token from Entra</h3>
@@ -2517,28 +2696,50 @@ const CF=[
   select(0);
 })();
 
-/* oauth flow stepper */
+/* oauth flow: full view or step by step */
 (function(){
   const svg=$('#oaflow'); if(!svg) return;
-  const w=svg.closest('.oaw'), N=5; let cur=0;
+  const w=svg.closest('.oaw'), N=5; let cur=1, full=true;
   const st=[...svg.querySelectorAll('.st')];
-  function set(i,animate=true){
-    i=Math.max(1,Math.min(N,i)); if(i===cur&&animate) return; cur=i;
-    st.forEach(e=>{const s=+e.dataset.s;e.classList.toggle('vis',s<=cur);e.classList.remove('anim');});
-    if(animate){void svg.getBoundingClientRect();st.forEach(e=>{if(+e.dataset.s===cur)e.classList.add('anim')});}
+  function render(animate){
+    w.classList.toggle('full',full);
+    w.querySelectorAll('.vt button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='full')===full));
+    st.forEach(e=>{e.classList.toggle('vis',full||+e.dataset.s<=cur);e.classList.remove('anim');});
+    if(animate&&!full){void svg.getBoundingClientRect();st.forEach(e=>{if(+e.dataset.s===cur)e.classList.add('anim')});}
+    w.querySelectorAll('[data-c]').forEach(p=>p.hidden=full||+p.dataset.c!==cur);
+    w.querySelector('.eov').hidden=!full;
     w.querySelectorAll('.sg').forEach(b=>b.classList.toggle('on',+b.dataset.g<=cur));
-    w.querySelectorAll('[data-c]').forEach(p=>p.hidden=+p.dataset.c!==cur);
     w.querySelector('.oac').textContent=`Step ${cur} of ${N}`;
     w.querySelector('[data-m="-1"]').disabled=cur===1;
     w.querySelector('[data-m="1"]').disabled=cur===N;
   }
+  const set=i=>{cur=Math.max(1,Math.min(N,i));full=false;render(true);};
+  w.querySelectorAll('.vt button').forEach(b=>b.onclick=()=>{ if(b.dataset.v==='full'){full=true;render(false);} else set(1); });
   w.querySelectorAll('.ob[data-m]').forEach(b=>b.onclick=()=>set(cur+ +b.dataset.m));
-  w.querySelector('.ob[data-r]').onclick=()=>{cur=0;set(1);};
+  w.querySelector('.ob[data-r]').onclick=()=>set(1);
   w.querySelectorAll('.sg').forEach(b=>b.onclick=()=>set(+b.dataset.g));
-  svg.addEventListener('click',()=>set(cur<N?cur+1:1));
-  set(1);
+  svg.addEventListener('click',()=>{ if(full) set(1); else set(cur<N?cur+1:1); });
+  render(false);
 })();
 
+/* OpenID Connect flow: full view or played in one go */
+(function(){
+  const svg=$('#oiflow'); if(!svg) return;
+  const w=svg.closest('.oaw');
+  const els=[...svg.querySelectorAll('.fadeg > path, .fadeg > polygon')].concat([...svg.children].filter(e=>!e.matches('.fadeg,.bx,defs')));
+  let g=-1; const qs=[];
+  els.forEach(e=>{ if(e.tagName==='path') g++; qs.push([e,Math.max(g,0)]); });
+  function play(){
+    w.classList.remove('full'); w.classList.add('play');
+    qs.forEach(([e,k])=>{e.classList.remove('q');void e.getBoundingClientRect();e.style.setProperty('--qd',(k*0.55)+'s');e.classList.add('q');});
+  }
+  function full(){ w.classList.add('full'); w.classList.remove('play'); qs.forEach(([e])=>e.classList.remove('q')); }
+  function mark(v){ w.querySelectorAll('.vt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v)); }
+  w.querySelectorAll('.vt button').forEach(b=>b.onclick=()=>{mark(b.dataset.v); b.dataset.v==='full'?full():play();});
+  w.querySelector('.ob[data-r]').onclick=play;
+  svg.addEventListener('click',()=>{mark('step');play();});
+  full();
+})();
 
 /* hovering a code reference in the text highlights that line in the code above */
 (function(){
@@ -2578,25 +2779,67 @@ $$('.jdec').forEach(d=>{
   }
 });
 
-/* Entra setup stepper */
+/* Entra setup: full view or step by step */
 (function(){
   const svg=$('#etflow'); if(!svg) return;
-  const w=svg.closest('.oaw'), N=w.querySelectorAll('[data-c]').length; let cur=0;
+  const w=svg.closest('.oaw'), N=w.querySelectorAll('[data-c]').length; let cur=1, full=true;
   const st=[...svg.querySelectorAll('.st2')];
-  function set(i){
-    cur=Math.max(1,Math.min(N,i));
-    st.forEach(e=>{const s=+e.dataset.s;e.classList.toggle('vis',s<=cur);e.classList.toggle('cur',s===cur);});
+  function render(){
+    w.classList.toggle('full',full);
+    w.querySelectorAll('.vt button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='full')===full));
+    st.forEach(e=>{const s=+e.dataset.s;e.classList.toggle('vis',full||s<=cur);e.classList.toggle('cur',!full&&s===cur);});
+    w.querySelectorAll('[data-c]').forEach(p=>p.hidden=full||+p.dataset.c!==cur);
+    w.querySelector('.eov').hidden=!full;
+    w.querySelectorAll('.sg').forEach(b=>b.classList.toggle('on',+b.dataset.g<=cur));
+    w.querySelector('.oac').textContent=`Step ${cur} of ${N}`;
+    w.querySelector('[data-m="-1"]').disabled=cur===1;
+    w.querySelector('[data-m="1"]').disabled=cur===N;
+  }
+  const set=i=>{cur=Math.max(1,Math.min(N,i));full=false;render();};
+  w.querySelectorAll('.vt button').forEach(b=>b.onclick=()=>{full=b.dataset.v==='full'; if(!full) cur=1; render();});
+  w.querySelectorAll('.ob[data-m]').forEach(b=>b.onclick=()=>set(cur+ +b.dataset.m));
+  w.querySelector('.ob[data-r]').onclick=()=>set(1);
+  w.querySelectorAll('.sg').forEach(b=>b.onclick=()=>set(+b.dataset.g));
+  svg.addEventListener('click',()=>{ if(!full) set(cur<N?cur+1:1); });
+  render();
+})();
+
+/* token flow (chapter 8) */
+(function(){
+  const svg=$('#tkflow'); if(!svg) return;
+  const w=$('#tkw'), N=4; let cur=0, user='anna';
+  const U={anna:{n:'Anna',r:'Employee',res:'Anna’s own payslips',res2:'Anna has only Employee, so she gets her own payslips.'},
+           clara:{n:'Clara',r:'Employee, HR',res:'everyone’s payslips',res2:'Clara also has HR, so the API may return anyone’s payslips.'}};
+  const st=[...svg.querySelectorAll('.st')];
+  function txt(){
+    const u=U[user];
+    w.querySelectorAll('.who').forEach(e=>e.textContent=u.n);
+    w.querySelectorAll('.whor').forEach(e=>e.textContent=u.r);
+    w.querySelectorAll('.whores').forEach(e=>e.textContent=u.res);
+    w.querySelectorAll('.whores2').forEach(e=>e.textContent=u.res2);
+    w.querySelectorAll('.tkr [data-u]').forEach(b=>b.setAttribute('aria-selected',b.dataset.u===user));
+    w.querySelectorAll('[data-tu]').forEach(d=>d.hidden=d.dataset.tu!==user);
+  }
+  function set(i,animate=true){
+    i=Math.max(1,Math.min(N,i)); cur=i;
+    st.forEach(e=>{e.classList.toggle('vis',+e.dataset.s<=cur);e.classList.remove('anim');});
+    if(animate){void svg.getBoundingClientRect();st.forEach(e=>{if(+e.dataset.s===cur)e.classList.add('anim')});}
     w.querySelectorAll('.sg').forEach(b=>b.classList.toggle('on',+b.dataset.g<=cur));
     w.querySelectorAll('[data-c]').forEach(p=>p.hidden=+p.dataset.c!==cur);
     w.querySelector('.oac').textContent=`Step ${cur} of ${N}`;
     w.querySelector('[data-m="-1"]').disabled=cur===1;
     w.querySelector('[data-m="1"]').disabled=cur===N;
+    const tr=w.querySelector('.tkr'), was=tr.classList.contains('tkon');
+    tr.classList.toggle('tkon',cur>=2);
+    if(!was&&cur>=2&&animate){tr.classList.add('tkfresh');clearTimeout(tr._t);tr._t=setTimeout(()=>tr.classList.remove('tkfresh'),1500);}
+    w.querySelector('.tkr').classList.toggle('tkchk',cur>=4);
   }
   w.querySelectorAll('.ob[data-m]').forEach(b=>b.onclick=()=>set(cur+ +b.dataset.m));
   w.querySelector('.ob[data-r]').onclick=()=>set(1);
   w.querySelectorAll('.sg').forEach(b=>b.onclick=()=>set(+b.dataset.g));
   svg.addEventListener('click',()=>set(cur<N?cur+1:1));
-  set(1);
+  w.querySelectorAll('.tkr [data-u]').forEach(b=>b.onclick=()=>{user=b.dataset.u;txt();set(cur,false);});
+  txt(); set(1);
 })();
 
 /* code tabs */
