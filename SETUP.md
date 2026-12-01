@@ -13,7 +13,7 @@ What this publishing setup needs, and where each piece stands.
   | Page | Slug | Published |
   |---|---|---|
   | Agent runtime | `agent-runtime` | [x] |
-  | Data systems (databases & data lakes) | `data-systems` | [ ] unpublished 2026-12-01; artifact: https://claude.ai/artifact/K24K3do9AkJhyMEbuZYUCM, chat: page - Data systems |
+  | Data systems (databases & data lakes) | `data-systems` | [x] |
   | Authentication & authorization | `authn-authz` | [x] |
   | Programming languages | `programming-languages` | [x] |
 - [x] **6. `learning-pages` Code session:** a Claude Code session in this folder that publishes: "republish auth", or paste an artifact link. It reads the artifact, checks it, saves it to `pages/<slug>/`, commits and pushes. Also for repo-wide work: the landing page and shared styling.

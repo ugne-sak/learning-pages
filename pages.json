@@ -17,6 +17,14 @@
       "session": "page - Authentication and authorization"
     },
     {
+      "slug": "data-systems",
+      "title": "Data systems",
+      "description": "Databases, warehouses, data lakes and lakehouses.",
+      "updated": "2026-12-01",
+      "artifact_url": "https://claude.ai/artifact/K24K3do9AkJhyMEbuZYUCM",
+      "session": "page - Data systems"
+    },
+    {
       "slug": "programming-languages",
       "title": "Programming languages",
       "description": "A transit map of programming languages since 1950.",
