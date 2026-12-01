@@ -15,6 +15,7 @@ Live site: https://ugne-sak.github.io/learning-pages/
 - Each page is drafted and refined in its own **Claude chat** (Chat tab / claude.ai, in the "learning pages" Project, named `page - <Topic>`). While it's being worked on, the claude.ai **artifact is the master copy**. Those chats can't touch this repo.
 - **Publishing is pull-based:** when the user says a page is ready, a Code session in this folder reads the artifact by its URL (`artifact_url` in `pages.json`), checks it, saves it to `pages/<slug>/index.html`, commits and pushes to `main`. Use the `publish-learning-page` skill (`.claude/skills/publish-learning-page/SKILL.md`).
 - Don't edit a published page here unless the user asks: the next publish overwrites it from the artifact. A fix made here must also be made in the artifact's chat.
+- **Taking a page off the site:** always confirm first ("Remove <Title> from the site? It will stop working at its address."). "Depublish" and "republish" are easy to mix up; when in doubt, the user means republish.
 - Commit only the page's own folder plus `pages.json` / `README.md` / `SETUP.md`. Never `git add -A`.
 - Never add Claude/AI attribution to commits.
 
