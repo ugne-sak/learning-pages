@@ -265,11 +265,12 @@ pre .n { color: #79c0ff; }
 .pick li { display: grid; grid-template-columns: 30px 1fr; gap: 14px; padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
 .pick .n { width: 26px; height: 26px; border-radius: 50%; background: var(--sys-t); display: grid; place-items: center; font: 600 13px var(--mono); }
 .pick .q { margin: 2px 0 8px; font-weight: 600; font-size: 15px; }
-.pick .a { margin: 0 0 6px; display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: baseline; font-size: 14px; color: var(--muted); }
+.pick .a { margin: 0 0 6px; display: grid; grid-template-columns: 126px 1fr; gap: 10px; align-items: baseline; font-size: 14px; color: var(--muted); }
 .pick .a:last-child { margin-bottom: 0; }
 .pick .tag { justify-self: start; padding: 2px 9px; border-radius: 999px; font: 600 12px var(--mono); border: 1px solid; white-space: nowrap; }
 .pick .tag.cli { color: var(--ok); background: var(--ok-t); border-color: var(--ok); }
 .pick .tag.curl, .pick .tag.skill { color: var(--acc); background: var(--acc-t); border-color: var(--acc); }
+.pick .tag.own { color: #c2650f; background: rgba(217,115,26,.12); border-color: #d9731a; }
 .pick .tag.mcp { color: var(--mc); background: var(--mc-t); border-color: var(--mc); }
 .pick .a b { color: var(--fg); font-weight: 600; }
 .pick .cost { margin: 0; font-size: 13.5px; color: var(--muted); }
@@ -477,10 +478,14 @@ pre .k { color: #ff7b72; } pre .f { color: #d2a8ff; } pre .s { color: #a5d6ff; }
           <p class="a"><span class="tag skill">skill + curl</span><span><b>Unknown or internal API:</b> write a skill that documents it.</span></p>
         </div></li>
         <li><span class="n">3</span><div>
-          <p class="q">Otherwise, or when you need more than one person's agent to use it</p>
-          <p class="a"><span class="tag mcp">MCP</span><span><b>No shell:</b> chat apps and hosted agents can't run curl or a CLI.</span></p>
+          <p class="q">You build the agent + it needs only a few actions</p>
+          <p class="a"><span class="tag own">your own tools</span><span><b>Write them yourself:</b> smallest context, full control, no shell needed. But it's extra work: you write and maintain them.</span></p>
+        </div></li>
+        <li><span class="n">4</span><div>
+          <p class="q">Otherwise: someone else's agent app, or many agents and users</p>
+          <p class="a"><span class="tag mcp">MCP</span><span><b>No shell, not your agent:</b> chat apps and hosted agents can't run curl, and MCP is how you plug a service in.</span></p>
           <p class="a"><span class="tag mcp">MCP</span><span><b>Many users:</b> if the service needs each person to sign in, MCP has a standard OAuth flow, so no custom login code.</span></p>
-          <p class="a"><span class="tag mcp">MCP</span><span><b>You run the service, and many agents need it:</b> one MCP server replaces the tool code or skill that each agent (Claude, Cursor, your customers' own) would otherwise write for your service. If only your own agent uses it, writing a few tools yourself is simpler.</span></p>
+          <p class="a"><span class="tag mcp">MCP</span><span><b>You run the service, and many agents need it:</b> one MCP server replaces the tool code or skill that each agent (Claude, Cursor, your customers' own) would otherwise write for your service.</span></p>
         </div></li>
       </ol>
       <p class="cost">MCP costs context: the tool list is loaded every session, so enable only the toolsets you need.</p>
