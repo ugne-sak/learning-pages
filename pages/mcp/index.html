@@ -98,7 +98,7 @@ svg text { font-family: var(--sans); }
 [data-step].ghost { opacity: .1; }
 
 /* first picture: N x M */
-.nm { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 36px; align-items: start; padding-top: 14px; }
+.nm { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 36px; align-items: center; padding-top: 14px; }
 .nm svg { max-width: 600px; }
 .nm-text { display: grid; gap: 10px; }
 .nm-text p { margin: 0; font-size: 15px; color: var(--muted); }
@@ -276,10 +276,6 @@ pre .n { color: #79c0ff; }
 .pick .cost { margin: 0; font-size: 13.5px; color: var(--muted); }
 @media (max-width: 640px) { .pick .a { grid-template-columns: 1fr; gap: 4px; } }
 
-.whead { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 36px; align-items: start; }
-.whl { display: grid; gap: 14px; }
-.whead .faq { margin-top: 0; }
-@media (max-width: 860px) { .whead { grid-template-columns: 1fr; gap: 14px; } }
 .qa .q::before { content: "?"; flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--acc-t); color: var(--acc); font-size: 11px; font-weight: 700; transform: translateY(-1px); }
 .qa p:not(.q) { margin: 0; font-size: 13.5px; color: var(--muted); }
 
@@ -438,14 +434,14 @@ pre .k { color: #ff7b72; } pre .f { color: #d2a8ff; } pre .s { color: #a5d6ff; }
   <!-- 1. Why -->
   <section class="section" id="why">
     <h2>Why MCP exists</h2>
-    <p class="lead">In essence, MCP is a standard way for service providers to write and publish tools for every agent, so each agent developer doesn't have to. Normally you, as the agent developer, write the tools that call a service. With MCP, the provider writes them once, and every agent can use them.</p>
+    <p class="lead">Each of the first three options leaves a gap. curl guesses. A CLI exists only for some services. A skill works for anything, but someone has to write it, inside their own agent. And all three need a shell. So in practice, the people behind each agent (its developers, or you as the user) end up wiring up every service for it. MCP moves that work to the service, done once for everyone.</p>
 
     <div class="tabs" role="tablist" aria-label="Integration views">
       <button type="button" role="tab" id="nt-1" aria-selected="true" aria-controls="np-1">Without a standard</button>
       <button type="button" role="tab" id="nt-2" aria-selected="false" aria-controls="np-2">With MCP</button>
     </div>
     <div class="nm panel" id="np-1" role="tabpanel" aria-labelledby="nt-1">
-      <svg viewBox="0 30 560 200" role="img" aria-label="Three AI apps each wired with custom code to three services: nine different integrations">
+      <svg viewBox="0 0 560 230" role="img" aria-label="Three AI apps each wired with custom code to three services: nine different integrations">
         <g id="nm-apps"></g><g id="nm-svcs"></g>
         <g id="nm-lines1"></g>
         <text class="lb bad" x="280" y="224">9 custom integrations, all different</text>
@@ -457,7 +453,7 @@ pre .k { color: #ff7b72; } pre .f { color: #d2a8ff; } pre .s { color: #a5d6ff; }
       </div>
     </div>
     <div class="nm panel" id="np-2" role="tabpanel" aria-labelledby="nt-2" hidden>
-      <svg viewBox="0 30 560 200" role="img" aria-label="Each app has one MCP client and each service has one MCP server; any client can talk to any server using the same protocol">
+      <svg viewBox="0 0 560 230" role="img" aria-label="Each app has one MCP client and each service has one MCP server; any client can talk to any server using the same protocol">
         <g id="nm-apps2"></g><g id="nm-svcs2"></g>
         <g id="nm-lines2"></g>
         <text class="lb mc" x="280" y="224">one protocol: any client ↔ any server</text>
@@ -492,6 +488,7 @@ pre .k { color: #ff7b72; } pre .f { color: #d2a8ff; } pre .s { color: #a5d6ff; }
           <p class="a"><span class="tag mcp">MCP</span><span><b>You run the service, and many agents need it:</b> one MCP server replaces the tool code or skill that each agent (Claude, Cursor, your customers' own) would otherwise write for your service.</span></p>
         </div></li>
       </ol>
+      <p class="cost">MCP costs context: the tool list is loaded every session, so enable only the toolsets you need.</p>
     </div>
 
   </section>
@@ -561,16 +558,8 @@ pre .k { color: #ff7b72; } pre .f { color: #d2a8ff; } pre .s { color: #a5d6ff; }
   <!-- 3. What runs where -->
   <section class="section" id="where">
     <h2>What runs where</h2>
-    <div class="whead">
-      <div class="whl">
-      <p class="lead">The same GitHub example as code, simplified for illustration. On your side: the agent, with an MCP client inside it. On the server side: the MCP server, which calls GitHub's API using your GitHub token, sent along with each request. Between them is a single HTTP endpoint.</p>
-      <p class="lead">The code uses <code>mcp</code>, the official MCP Python SDK. Anthropic created MCP and its SDKs in 2024. Since December 2025 the protocol belongs to the Agentic AI Foundation, part of the Linux Foundation; the SDKs are maintained in the open in the project's <code>modelcontextprotocol</code> GitHub organization, with Anthropic still contributing.</p>
-      </div>
-      <div class="faq">
-    <details class="qa"><summary class="q">Why don't servers just expose every API endpoint?</summary><div class="qbody">
-      <p>Some do: tools that import an API spec generate one tool per endpoint, and they're common for quick community or internal servers. Official servers mostly don't, for three reasons. <b>Context:</b> a big API means hundreds of tool definitions loaded every session. <b>Tool choice:</b> endpoint descriptions are written for developers, and the model picks wrong among near-identical tools. <b>Workflows:</b> one task often chains several endpoints, which a hand-written tool can do in one call. That's why GitHub's server groups a hand-picked set of tools into toolsets.</p></div></details>
-  </div>
-    </div>
+    <p class="lead">The same GitHub example as code, simplified for illustration. On your side: the agent, with an MCP client inside it. On the server side: the MCP server, which calls GitHub's API using your GitHub token, sent along with each request. Between them is a single HTTP endpoint.</p>
+    <p class="lead">The code uses <code>mcp</code>, the official MCP Python SDK. Anthropic created MCP and its SDKs in 2024. Since December 2025 the protocol belongs to the Agentic AI Foundation, part of the Linux Foundation; the SDKs are maintained in the open in the project's <code>modelcontextprotocol</code> GitHub organization, with Anthropic still contributing.</p>
     <svg class="wsvg" viewBox="0 0 660 190" role="img" aria-label="Your machine runs your agent with an MCP client; it sends POST /mcp requests over HTTPS to the MCP server on the server side, which calls the GitHub API with its token">
       <rect class="zone" x="6.5" y="14.5" width="262" height="160" rx="8"/><text class="frame-t" x="22" y="38">Your machine</text>
       <rect class="hd loop" x="22" y="74" width="120" height="44" rx="6"/><text class="hdt loop" x="82" y="100.5">Your agent</text>
