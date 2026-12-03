@@ -214,7 +214,7 @@ pre .n { color: #79c0ff; }
 .axis { display: flex; justify-content: space-between; font: 10px/1 var(--mono); color: var(--muted); margin-top: -4px; }
 .oos { color: var(--muted); font-size: 12.5px; }
 .ctxuse { position: relative; }
-.ttip { position: absolute; z-index: 5; pointer-events: none; display: grid; gap: 2px; padding: 9px 12px; border-radius: 6px; background: var(--card); color: var(--fg); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.12), 0 1px 3px rgba(0,0,0,.08); white-space: nowrap; min-width: 180px; }
+.ttip { position: absolute; z-index: 5; pointer-events: none; display: grid; gap: 2px; padding: 9px 12px; border-radius: 6px; background: var(--card); color: var(--fg); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.12), 0 1px 3px rgba(0,0,0,.08); white-space: normal; width: max-content; min-width: 180px; max-width: min(300px, 100%); }
 .ttip[hidden] { display: none; }
 .ttip .r { font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .ttip .h { font-size: 14px; }
@@ -258,6 +258,22 @@ pre .n { color: #79c0ff; }
 .outpre .sep { display: block; height: 0; margin: 8px 0; border-top: 1px dashed #3a3f46; }
 .outpre .res { color: #9aa4af; }
 .outpre { margin: 0; border: 0; max-height: 220px; overflow: auto; border-radius: 0 0 5px 5px; border-top: 1px solid #333; font-size: 11.5px; line-height: 1.5; padding: 10px 12px; }
+
+.pick { display: grid; gap: 10px; margin-top: 10px; }
+.pick h3 { margin: 0; font-size: 17px; }
+.pick ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pick li { display: grid; grid-template-columns: 30px 1fr; gap: 14px; padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+.pick .n { width: 26px; height: 26px; border-radius: 50%; background: var(--sys-t); display: grid; place-items: center; font: 600 13px var(--mono); }
+.pick .q { margin: 2px 0 8px; font-weight: 600; font-size: 15px; }
+.pick .a { margin: 0 0 6px; display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: baseline; font-size: 14px; color: var(--muted); }
+.pick .a:last-child { margin-bottom: 0; }
+.pick .tag { justify-self: start; padding: 2px 9px; border-radius: 999px; font: 600 12px var(--mono); border: 1px solid; white-space: nowrap; }
+.pick .tag.cli { color: var(--ok); background: var(--ok-t); border-color: var(--ok); }
+.pick .tag.curl, .pick .tag.skill { color: var(--acc); background: var(--acc-t); border-color: var(--acc); }
+.pick .tag.mcp { color: var(--mc); background: var(--mc-t); border-color: var(--mc); }
+.pick .a b { color: var(--fg); font-weight: 600; }
+.pick .cost { margin: 0; font-size: 13.5px; color: var(--muted); }
+@media (max-width: 640px) { .pick .a { grid-template-columns: 1fr; gap: 4px; } }
 
 .qa .q::before { content: "?"; flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--acc-t); color: var(--acc); font-size: 11px; font-weight: 700; transform: translateY(-1px); }
 .qa p:not(.q) { margin: 0; font-size: 13.5px; color: var(--muted); }
@@ -333,13 +349,14 @@ pre .k { color: #ff7b72; } pre .f { color: #d2a8ff; } pre .s { color: #a5d6ff; }
 
   <!-- 0. Three ways in -->
   <section class="section" id="ways">
-    <h2>Start here: four ways an agent reaches an external service</h2>
+    <h2>Start here: five ways an agent reaches an external service</h2>
     <p class="lead">A model only writes text. To act on an <strong class="ext">external service</strong> (a public API like GitHub's, a SaaS app, a database, your company's internal API), the agent gives it a <strong class="ext">tool</strong> and runs whatever the model asks for. The real question each time: how does the model learn what it can call, and with which inputs?</p>
     <div class="tabs wtabs" role="tablist" aria-label="Ways to reach a service">
       <button type="button" role="tab" id="wt-1" aria-selected="true" aria-controls="wp-1">bash + curl</button>
       <button type="button" role="tab" id="wt-2" aria-selected="false" aria-controls="wp-2">skill + curl</button>
       <button type="button" role="tab" id="wt-3" aria-selected="false" aria-controls="wp-3">bash + CLI</button>
       <button type="button" role="tab" id="wt-4" aria-selected="false" aria-controls="wp-4">MCP</button>
+      <button type="button" role="tab" id="wt-5" aria-selected="false" aria-controls="wp-5">your own tools</button>
     </div>
     <div class="wpstack">
     <div class="wp panel" id="wp-1" role="tabpanel" aria-labelledby="wt-1">
@@ -348,7 +365,7 @@ pre .k { color: #ff7b72; } pre .f { color: #d2a8ff; } pre .s { color: #a5d6ff; }
         <p class="find"><b>Goal: call the GitHub API</b>The model has to write the curl command from memory. Nothing in its context lists GitHub's endpoints or inputs, so it relies on what it learned in training. That often works for a well-known API like GitHub's, but for an API it has never seen, it can only guess.</p>
         <ul class="pc">
           <li class="p">Works with any HTTP API, nothing to build</li>
-          <li class="c">Fine for GitHub, guesswork for an API it never saw</li>
+          <li class="c">Guesswork for an API it never saw (fine for GitHub)</li>
           <li class="c">Token sits in the shell, in the model's reach</li>
           <li class="c">Needs a shell, and a shell can do anything</li>
         </ul>
@@ -358,10 +375,10 @@ pre .k { color: #ff7b72; } pre .f { color: #d2a8ff; } pre .s { color: #a5d6ff; }
     <div class="wp panel" id="wp-2" role="tabpanel" aria-labelledby="wt-2" hidden>
       <svg id="w-2" role="img" aria-label="The model first reads a skill file that documents the API, then writes the right curl command"></svg>
       <div class="wtext">
-        <p class="find"><b>Goal: call the GitHub API</b>The model reads a skill before it calls the API. A skill is a SKILL.md file you write that explains the API: its endpoints, inputs and an example or two. At the start, the model only sees the skill's name and a one-line description. When a task needs it, the model reads the whole file and then writes the right curl command.</p>
+        <p class="find"><b>Goal: call the GitHub API</b>The model reads a skill before it calls the API. A skill is a SKILL.md file you write that explains the API: its endpoints, inputs and an example or two. At the start, the model only sees the skill's name and a one-line description. When a task needs it, the model reads the whole file and then writes the right curl command. A skill can't shorten curl's response by itself, but its example can pipe the output through jq so only the needed field comes back.</p>
         <ul class="pc">
           <li class="p">Works for any API, including internal ones</li>
-          <li class="p">Cheap on context: loaded only when needed</li>
+          <li class="p">Lighter than MCP: skill read only when needed, but still ~800 tokens</li>
           <li class="c">Someone has to write it and keep it current; rarely off the shelf</li>
           <li class="c">Still curl through a shell: same token and shell risks</li>
         </ul>
@@ -394,9 +411,22 @@ pre .k { color: #ff7b72; } pre .f { color: #d2a8ff; } pre .s { color: #a5d6ff; }
         <div class="ctxuse" data-k="mcp"></div>
       </div>
     </div>
+    <div class="wp panel" id="wp-5" role="tabpanel" aria-labelledby="wt-5" hidden>
+      <svg id="w-5" role="img" aria-label="At startup the agent puts the definitions of your own four GitHub tools into context; later the model calls create_issue and the agent runs its own function, which calls the GitHub API"></svg>
+      <div class="wtext">
+        <p class="find"><b>Goal: call the GitHub API</b>You write the tools yourself. Say your agent only needs four GitHub actions: you write four small functions that call the API, each with a name, a short description and its inputs. Only those four go into the model's context, and each function returns just the fields you want the model to see.</p>
+        <ul class="pc">
+          <li class="p">Small context: only the tools you need</li>
+          <li class="p">You control inputs, output and permissions</li>
+          <li class="c">You write and maintain what GitHub's server already has</li>
+          <li class="c">Only your agent gets it; everyone repeats the work</li>
+        </ul>
+        <div class="ctxuse" data-k="own"></div>
+      </div>
+    </div>
     </div>
     <div class="waysfoot">
-      <p class="key">All four are tool calls: the model writes text, the agent runs it. They differ in <b>how the model discovers what exists</b>, who holds the keys, and whether the agent needs a shell at all.</p>
+      <p class="key">All five are tool calls: the model writes text, the agent runs it. They differ in <b>how the model discovers what exists</b>, who holds the keys, and whether the agent needs a shell at all.</p>
     </div>
   </section>
 
@@ -432,6 +462,28 @@ pre .k { color: #ff7b72; } pre .f { color: #d2a8ff; } pre .s { color: #a5d6ff; }
         <p>The service ships one <b>MCP server</b>, with its tool list built in. Each agent builds one <b>MCP client</b>. Any agent can connect to any server: no shell, no guessing, no skill to write.</p>
         <p class="big mc"><b>Cost</b>Apps + services. 3 clients + 3 servers, written once each.</p>
       </div>
+    </div>
+
+    <div class="pick">
+      <h3>Which one to use</h3>
+      <ol>
+        <li><span class="n">1</span><div>
+          <p class="q">Service has CLI + agent has shell</p>
+          <p class="a"><span class="tag cli">bash + CLI</span><span><b>Use it.</b> Short output, nothing to write, and the model can read <code>--help</code>.</span></p>
+        </div></li>
+        <li><span class="n">2</span><div>
+          <p class="q">Service has no CLI + agent has shell</p>
+          <p class="a"><span class="tag curl">bash + curl</span><span><b>Well-known API like GitHub:</b> the model already knows it. Add a <code>jq</code> filter if the response is large.</span></p>
+          <p class="a"><span class="tag skill">skill + curl</span><span><b>Unknown or internal API:</b> write a skill that documents it.</span></p>
+        </div></li>
+        <li><span class="n">3</span><div>
+          <p class="q">Otherwise, or when you need more than one person's agent to use it</p>
+          <p class="a"><span class="tag mcp">MCP</span><span><b>No shell:</b> chat apps and hosted agents can't run curl or a CLI.</span></p>
+          <p class="a"><span class="tag mcp">MCP</span><span><b>Many users:</b> if the service needs each person to sign in, MCP has a standard OAuth flow, so no custom login code.</span></p>
+          <p class="a"><span class="tag mcp">MCP</span><span><b>You run the service, and many agents need it:</b> one MCP server replaces the tool code or skill that each agent (Claude, Cursor, your customers' own) would otherwise write for your service. If only your own agent uses it, writing a few tools yourself is simpler.</span></p>
+        </div></li>
+      </ol>
+      <p class="cost">MCP costs context: the tool list is loaded every session, so enable only the toolsets you need.</p>
     </div>
 
   </section>
@@ -663,14 +715,19 @@ pre .k { color: #ff7b72; } pre .f { color: #d2a8ff; } pre .s { color: #a5d6ff; }
     llm('tool_calls: bash', [{ note: ['m', 'which endpoint? which inputs?', 'bad'] }, { note: ['m', 'not sure, guesses', 'bad'] }]),
     { call: ['h', 't', '$ curl -X POST …/issues', '{"number": 42}', 't'], inner: [post] }
   ]);
-  seqDraw(document.getElementById('w-2'), base('Tool: bash', 't'), [
+  const drawSkill = jq => {
+    const svg = document.getElementById('w-2'); svg.replaceChildren();
+    seqDraw(svg, base('Tool: bash', 't'), [
     { gap: 'at startup: only each skill\'s frontmatter (name + description) goes into context' },
     ask,
     llm('tool_calls: bash', [{ note: ['m', 'knows only: "github: how to', 'dim'] }, { note: ['m', 'call the GitHub API"', 'dim'] }]),
     { call: ['h', 't', '$ cat SKILL.md', 'whole SKILL.md: endpoints, inputs…', 't'], inner: [{ note: ['t', 'reads the full', 'dim'] }, { note: ['t', 'github skill file', 'dim'] }] },
     llm('tool_calls: bash'),
-    { call: ['h', 't', '$ curl -X POST …/issues', '{"number": 42}', 't'], inner: [post] }
-  ]);
+    { call: ['h', 't', jq ? '$ curl … | jq -r .html_url' : '$ curl -X POST …/issues', jq ? '…/issues/42' : '{"number": 42, …}', 't'], inner: [post] }
+    ]);
+  };
+  drawSkill(false);
+  document.addEventListener('skillvariant', e => drawSkill(e.detail));
   seqDraw(document.getElementById('w-3'), base('Tool: bash', 't'), [
     ask,
     llm('tool_calls: bash'),
@@ -685,7 +742,13 @@ pre .k { color: #ff7b72; } pre .f { color: #d2a8ff; } pre .s { color: #a5d6ff; }
     llm('tool_calls: create_issue'),
     { call: ['h', 't', 'tools/call create_issue', '#42 created', 'mc'], inner: [post] }
   ]);
-  tabs([['wt-1', 'wp-1'], ['wt-2', 'wp-2'], ['wt-3', 'wp-3'], ['wt-4', 'wp-4']]);
+  seqDraw(document.getElementById('w-5'), base('Your tool code', 't'), [
+    { gap: 'at startup: the 4 tools you wrote go into context' },
+    ask,
+    llm('tool_calls: create_issue'),
+    { call: ['h', 't', 'create_issue(repo, title)', '#42 created', 't'], inner: [post] }
+  ]);
+  tabs([['wt-1', 'wp-1'], ['wt-2', 'wp-2'], ['wt-3', 'wp-3'], ['wt-4', 'wp-4'], ['wt-5', 'wp-5']]);
 
   tabs([['st-1', 'sp-1'], ['st-2', 'sp-2']]);
 
@@ -1098,7 +1161,11 @@ Content-Type: application/json
     const end = S('asst', 20, 'answer', 'Final answer');
     const CTX = {
       curl: [{ calls: [2, 606 + 1496], segs: [...BASE, ask, S('asst', 90, 'curl call', 'The curl command the model wrote'), S('res', 800, 'curl output', 'Full issue JSON that GitHub returns'), end] }],
-      skill: [{ calls: [3, 646 + 1476 + 1616], segs: [...BASE, S('skill', 40, 'skill list', 'Name + one-line description of each skill'), ask, S('asst', 30, 'cat', 'Call to read the skill'), S('skill', 800, 'SKILL.md', 'The whole skill file'), S('asst', 100, 'curl', 'The curl command'), S('res', 40, '#42', 'Skill tells it to keep only the issue number'), end] }],
+      skill: [
+        { name: 'curl', calls: [3, 646 + 1476 + 2366], segs: [...BASE, S('skill', 40, 'skill list', 'Name + one-line description of each skill'), ask, S('asst', 30, 'cat', 'Call to read the skill'), S('skill', 800, 'SKILL.md', 'The whole skill file'), S('asst', 90, 'curl', 'The curl command'), S('res', 800, 'curl output', 'Full issue JSON from GitHub'), end] },
+        { name: 'curl | jq', calls: [3, 646 + 1476 + 1616], segs: [...BASE, S('skill', 40, 'skill list', 'Name + one-line description of each skill'), ask, S('asst', 30, 'cat', 'Call to read the skill'), S('skill', 800, 'SKILL.md', 'The whole skill file'), S('asst', 110, 'curl', 'curl command ending in | jq'), S('res', 40, 'issue URL', 'Only the issue URL'), end] }
+      ],
+      own: [{ calls: [2, 961 + 1061], segs: [S('sys', 346, 'rules', 'Tool-use instructions the API adds'), S('def', 600, 'your 4 tools', 'Name, description and inputs of your four tools, about 150 tokens each'), ask, S('asst', 60, 'call', 'create_issue call'), S('res', 40, 'result', 'Only the fields you return: issue number and URL'), end] }],
       cli: [{ calls: [3, 606 + 1231 + 1296], segs: [...BASE, ask, S('asst', 25, '--help', 'Call to read the help'), S('res', 600, '--help text', 'Help text of gh issue create'), S('asst', 45, 'gh', 'The real command'), S('res', 20, 'URL', 'gh prints the issue URL'), end] }],
       mcp: [
         { name: 'Default toolsets', calls: [2, 30361 + 30481], segs: [S('sys', 346, 'rules', 'Tool-use instructions the API adds'), S('mcp', 30000, 'GitHub tools · ~30k', 'All tool definitions from the default toolsets'), ask, S('asst', 60, 'call', 'create_issue call'), S('res', 60, 'result', 'Issue number and URL'), end] },
@@ -1124,13 +1191,14 @@ Content-Type: application/json
       box.innerHTML = '<p class="clbl">Context used for this one task</p>' +
         '<p class="total"></p>' +
         '<div class="tbar"></div><div class="axis"><span>0</span><span>1k</span><span>2k</span><span>3k</span><span>4k</span><span>5k</span></div>' +
-        (vs.length > 1 ? '<div class="seg" role="group" aria-label="MCP setup">' + vs.map((v, i) => `<button type="button" aria-pressed="${!i}" data-i="${i}">${v.name}</button>`).join('') + '</div>' : '') +
+        (vs.length > 1 ? '<div class="seg" role="group" aria-label="Variant">' + vs.map((v, i) => `<button type="button" aria-pressed="${!i}" data-i="${i}">${v.name}</button>`).join('') + '</div>' : '') +
         '<p class="sent"></p>';
       let cur = vs[0];
       const draw = () => render(box, cur);
       box.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
         box.querySelectorAll('.seg button').forEach(o => o.setAttribute('aria-pressed', o === b));
         cur = vs[+b.dataset.i]; draw();
+        if (box.dataset.k === 'skill') document.dispatchEvent(new CustomEvent('skillvariant', { detail: +b.dataset.i === 1 }));
       }));
       draw();
       new ResizeObserver(draw).observe(box);
@@ -1242,7 +1310,7 @@ https://github.com/acme/web/issues/42</span></pre></details>
     document.addEventListener('click', e => { if (!e.target.closest('.faq')) qas.forEach(q => q.open = false); });
   }
 
-  /* ---------- keep text blocks aligned across the four tabs ---------- */
+  /* ---------- keep text blocks aligned across the tabs ---------- */
   {
     const panels = [...document.querySelectorAll('#ways .wp')];
     const align = () => {

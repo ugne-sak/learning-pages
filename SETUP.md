@@ -12,7 +12,7 @@ What this publishing setup needs, and where each piece stands.
 
   | Page | Slug | Published |
   |---|---|---|
-  | MCP | `mcp` | [x] |
+  | MCP explained | `mcp` | [x] |
   | Agent runtime | `agent-runtime` | [x] |
   | Data systems (databases & data lakes) | `data-systems` | [x] |
   | Authentication & authorization | `authn-authz` | [x] |
