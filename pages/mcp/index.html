@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is MCP?</title>
+<style>
+/* VOICE: calm technical explainer, same family as "What is an agent runtime?"
+   IDEA: sequence diagrams + a context window that fills up, step by step
+   PICTURE: one MCP round trip; then the same agent drawn without and with MCP
+   COLOUR: warm paper, white cards; blue = model, green = tool, ink = agent, purple = MCP
+   TYPE/LAYOUT: system sans, mono labels; diagram left, context right, stacks on phones */
+:root {
+  --bg: #f7f6f2; --card: #fff; --fg: #1f1e1b; --muted: #75736c; --line: #cfccc3;
+  --acc: #2f6fdf; --acc-t: #e7effd; --ok: #2e8b57; --ok-t: #e6f2ea; --sys-t: #eeece6;
+  --bad: #d1453b; --bad-t: #fbe9e7; --mc: #7a4fc4; --mc-t: #f1ebfb;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161615; --card: #1f1f1d; --fg: #ecebe6; --muted: #9c9a93; --line: #4a4841;
+    --acc: #6b9dff; --acc-t: #1f2c47; --ok: #5cc28a; --ok-t: #1b3226; --sys-t: #262523;
+    --bad: #ff6b5e; --bad-t: #3a1f1c; --mc: #b590f2; --mc-t: #2a2140; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161615; --card: #1f1f1d; --fg: #ecebe6; --muted: #9c9a93; --line: #4a4841;
+  --acc: #6b9dff; --acc-t: #1f2c47; --ok: #5cc28a; --ok-t: #1b3226; --sys-t: #262523;
+  --bad: #ff6b5e; --bad-t: #3a1f1c; --mc: #b590f2; --mc-t: #2a2140; color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.5 var(--sans); overflow-x: clip; }
+main { max-width: 1240px; margin: 0 auto; padding: 28px 16px 48px; display: grid; }
+h1 { margin: 0; font-size: 28px; line-height: 1.2; font-weight: 700; text-align: center; }
+h2 { margin: 0; font-size: 21px; line-height: 1.25; }
+h3 { margin: 0; font-size: 16px; }
+.top { display: grid; gap: 6px; justify-items: center; margin-bottom: 8px; }
+.lead { margin: 0; color: var(--muted); max-width: 660px; font-size: 15px; }
+.top .lead { text-align: center; text-wrap: balance; }
+.section { display: grid; gap: 14px; margin-top: 44px; }
+.sub-h { margin-top: 36px; }
+.ext { color: var(--fg); font-weight: 600; }
+.lead code, .note code, .nm-text code, .find code { font-family: var(--mono); font-size: 13px; }
+
+/* buttons + tabs */
+button { font: 14px/1 var(--sans); padding: 8px 14px; border-radius: 5px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--muted); }
+button.primary { background: var(--acc); border-color: var(--acc); color: #fff; }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, summary:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.tabs button { border: 0; border-radius: 0; background: none; padding: 10px 14px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs button:hover { color: var(--fg); }
+.tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--acc); font-weight: 600; }
+.tabs.mcp button[aria-selected="true"] { border-bottom-color: var(--mc); }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.cap { flex: 1 1 320px; margin: 0; font-size: 15px; min-height: 4.5em; display: flex; align-items: center; }
+.nav { display: flex; align-items: center; gap: 12px; }
+.count { font: 13px/1 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.btns { display: flex; gap: 8px; }
+
+/* diagrams */
+svg { width: 100%; height: auto; display: block; margin: 0 auto; }
+svg text { font-family: var(--sans); }
+.hd { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.hd.loop { fill: var(--fg); stroke: var(--fg); }
+.hd.m { fill: var(--acc-t); stroke: var(--acc); }
+.hd.t { fill: var(--ok-t); stroke: var(--ok); }
+.hd.mc { fill: var(--mc-t); stroke: var(--mc); }
+.hd.ev { fill: none; stroke: var(--muted); stroke-dasharray: 3 3; }
+.hdt { font-size: 13px; font-weight: 600; fill: var(--fg); text-anchor: middle; }
+.hdt.loop { fill: var(--card); }
+.hdt.m { fill: var(--acc); }
+.hdt.t { fill: var(--ok); }
+.hdt.mc { fill: var(--mc); }
+.hdt.sm { font-size: 11.5px; }
+.life { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 3; }
+.ar { stroke: var(--fg); stroke-width: 1; fill: none; }
+.ar.m { stroke: var(--acc); } .ar.t { stroke: var(--ok); } .ar.mc { stroke: var(--mc); } .ar.bad { stroke: var(--bad); }
+.ar.dim { stroke: var(--muted); }
+.ar.dash { stroke-dasharray: 4 3; }
+.tip { fill: var(--fg); } .tip.m { fill: var(--acc); } .tip.t { fill: var(--ok); } .tip.mc { fill: var(--mc); } .tip.dim { fill: var(--muted); }
+.lb { font-family: var(--mono) !important; font-size: 11px; fill: var(--fg); text-anchor: middle; }
+.lb.m { fill: var(--acc); } .lb.t { fill: var(--ok); } .lb.mc { fill: var(--mc); } .lb.bad { fill: var(--bad); } .lb.dim { fill: var(--muted); }
+.lb.st { text-anchor: start; }
+.lb.l2 { font-size: 10px; opacity: .8; }
+.sub { font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
+.frame { fill: none; stroke: var(--fg); stroke-width: 1; }
+.frame-t { font-size: 13px; font-weight: 600; fill: var(--fg); }
+.row { fill: var(--card); stroke: var(--ok); stroke-opacity: .5; }
+.rowt { font-family: var(--mono); font-size: 11px; fill: var(--ok); }
+.chip { fill: var(--mc); }
+.chipt { font-size: 11px; font-weight: 600; fill: #fff; text-anchor: middle; }
+[data-step] { transition: opacity .3s ease; }
+[data-step].ghost { opacity: .1; }
+
+/* first picture: N x M */
+.nm { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 36px; align-items: center; padding-top: 14px; }
+.nm svg { max-width: 600px; }
+.nm-text { display: grid; gap: 10px; }
+.nm-text p { margin: 0; font-size: 15px; color: var(--muted); }
+.nm-text .big { color: var(--fg); font-size: 15px; padding-top: 10px; border-top: 1px solid var(--line); }
+.nm-text .big b { display: block; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; margin-bottom: 2px; }
+.nm-text .big.bad b { color: var(--bad); }
+.nm-text .big.mc b { color: var(--mc); }
+.panel[hidden] { display: none; }
+
+/* parts */
+.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; }
+.part { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 4px; align-content: start; }
+.part h3 { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.part p { margin: 0; font-size: 14px; color: var(--muted); }
+.sw { width: 12px; height: 12px; border-radius: 3px; border: 1px solid; flex: none; }
+.sw.loop { background: var(--fg); border-color: var(--fg); }
+.sw.mc { background: var(--mc-t); border-color: var(--mc); }
+.sw.m { background: var(--acc-t); border-color: var(--acc); }
+.sw.t { background: var(--ok-t); border-color: var(--ok); }
+
+/* diagram + context layout */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+.layout svg { max-width: 660px; }
+.label { margin: 0 0 8px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.ctx ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.blk { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; display: grid; gap: 1px; transition: opacity .3s, border-color .3s; }
+.blk .r { font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.blk .t { font: 12.5px/1.45 var(--mono); overflow-wrap: anywhere; }
+.blk.sys { background: var(--sys-t); } .blk.sys .t { color: var(--muted); }
+.blk.user .r { color: var(--fg); font-weight: 600; }
+.blk.asst { background: var(--acc-t); border-color: color-mix(in srgb, var(--acc) 30%, transparent); } .blk.asst .r { color: var(--acc); }
+.blk.res { background: var(--ok-t); border-color: color-mix(in srgb, var(--ok) 30%, transparent); } .blk.res .r { color: var(--ok); }
+.blk.def { background: var(--sys-t); }
+.blk.def.mc { background: var(--mc-t); border-color: color-mix(in srgb, var(--mc) 35%, transparent); } .blk.def.mc .r { color: var(--mc); }
+.blk.def.own .r { color: var(--ok); }
+.blk.ghost, .cdiv.ghost { opacity: .25; }
+.cdiv { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 8px 0 2px; border-bottom: 1px solid var(--line); margin-bottom: 2px; transition: opacity .3s; }
+.cdiv:first-child { padding-top: 0; }
+.blk.new { border-color: var(--fg); }
+.note { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+.key { margin: 6px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); font-size: 16px; max-width: 660px; }
+.key b { color: var(--mc); }
+
+
+/* expandable context blocks: the real payload */
+.blk[data-raw] { cursor: pointer; position: relative; padding-right: 26px; }
+.blk[data-raw]:hover { border-color: var(--muted); }
+.blk[data-raw]:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+.blk[data-raw]::after { content: ""; position: absolute; right: 11px; top: 13px; width: 6px; height: 6px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); transition: transform .2s; }
+.blk.open::after { transform: translateY(3px) rotate(-135deg); }
+.blk .raw { display: none; margin: 8px -16px 2px 0; cursor: auto; min-width: 0; }
+.blk.open .raw { display: grid; gap: 6px; }
+.blk.open.ghost { opacity: 1; }
+.raw p { margin: 0; font: 12.5px/1.45 var(--sans); color: var(--muted); }
+.raw pre { font-size: 11px; line-height: 1.5; padding: 10px 12px; }
+.ctx .hint { margin: 0 0 8px; font-size: 12.5px; color: var(--muted); }
+
+
+/* what runs where */
+.wsvg { max-width: 720px; margin: 4px auto 6px; }
+.zone { fill: none; stroke: var(--line); stroke-dasharray: 4 3; }
+.cpanel { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; padding-top: 10px; }
+.cpanel pre { min-width: 0; }
+.cright { display: grid; gap: 16px; align-content: start; }
+.cright .seg { justify-self: start; }
+.cpanel > pre, .cpanel > .wire { grid-column: 1; grid-row: 1; }
+.wire { display: grid; gap: 8px; min-width: 0; }
+.wgroup { display: grid; gap: 8px; padding-top: 6px; }
+.wgroup[hidden] { display: none; }
+.subtabs button { font-size: 13.5px; padding: 8px 12px; }
+.wblk { position: relative; min-width: 0; }
+.wtag { position: absolute; top: 9px; right: 12px; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: #8b949e; font-weight: 600; }
+.cpanel > .cright { grid-column: 2; grid-row: 1; }
+@media (max-width: 860px) { .cpanel > .cright { grid-column: 1; grid-row: auto; } }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; padding: 2px; background: var(--card); }
+.seg button { border: 0; background: transparent; padding: 7px 12px; border-radius: 4px; font-size: 13px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--card); }
+.cside[hidden], .cpanel pre[hidden] { display: none; }
+
+.cside { display: grid; gap: 16px; }
+.cside p { margin: 0; font-size: 14px; color: var(--fg); }
+.cside code { font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
+.cside .clbl { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+.cside .clbl.real { color: var(--mc); }
+.cside > div + div { padding-top: 14px; border-top: 1px solid var(--line); }
+@media (max-width: 860px) { .cpanel { grid-template-columns: 1fr; } }
+.cpanel[hidden] { display: none; }
+.cpanel .note, #where > .note { margin: 0; max-width: 80ch; }
+pre .n { color: #79c0ff; }
+
+
+/* context use squares */
+.ctxuse { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ctxuse .meta { display: grid; gap: 8px; justify-items: start; }
+.ctxuse .clbl { margin: 0; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.ctxuse .total { margin: 0; font-size: 14px; }
+.ctxuse .total b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.tbar { display: flex; gap: 2px; height: 30px; }
+.tbar > div { position: relative; border: 1px solid var(--line); border-radius: 5px; min-width: 5px; display: flex; align-items: center; padding: 0 6px; overflow: hidden; font: 11px/1.2 var(--mono); white-space: nowrap; }
+.tbar > div.tiny { padding: 0; }
+.tbar > div { padding: 0 5px !important; }
+.tbar > div.tiny span { display: none; }
+.seg-sys { background: var(--sys-t); color: var(--muted); border-color: var(--line) !important; }
+.seg-def { background: var(--sys-t); color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, transparent) !important; }
+.seg-skill { background: #fdf0e4; border-color: #e8b98a !important; color: #b45f12; }
+.seg-user { background: var(--card); color: var(--fg); border-color: var(--muted) !important; }
+.seg-asst { background: var(--acc-t); border-color: color-mix(in srgb, var(--acc) 35%, transparent) !important; color: var(--acc); }
+.seg-res { background: var(--ok-t); border-color: color-mix(in srgb, var(--ok) 35%, transparent) !important; color: var(--ok); }
+.seg-mcp { background: var(--mc-t); border-color: color-mix(in srgb, var(--mc) 40%, transparent) !important; color: var(--mc); }
+.seg-mcp.broken { background-image: linear-gradient(105deg, transparent 0 calc(60% - 5px), var(--bg) calc(60% - 5px) calc(60% + 5px), transparent calc(60% + 5px)); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .seg-skill { background: #36261a; color: #f0a15a; } }
+:root[data-theme="dark"] .seg-skill { background: #36261a; color: #f0a15a; }
+.axis { display: flex; justify-content: space-between; font: 10px/1 var(--mono); color: var(--muted); margin-top: -4px; }
+.oos { color: var(--muted); font-size: 12.5px; }
+.ctxuse { position: relative; }
+.ttip { position: absolute; z-index: 5; pointer-events: none; display: grid; gap: 2px; padding: 9px 12px; border-radius: 6px; background: var(--card); color: var(--fg); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.12), 0 1px 3px rgba(0,0,0,.08); white-space: nowrap; min-width: 180px; }
+.ttip[hidden] { display: none; }
+.ttip .r { font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.ttip .h { font-size: 14px; }
+.ttip .n { font: 600 15px/1.3 var(--mono); }
+.ttip.k-def .r, .ttip.k-res .r { color: var(--ok); } .ttip.k-mcp .r { color: var(--mc); } .ttip.k-asst .r { color: var(--acc); } .ttip.k-skill .r { color: #d9731a; } .ttip.k-user .r { color: var(--fg); }
+.tbar > div { cursor: default; }
+.tbar > div:hover, .tbar > div:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+.lgd { margin: 2px 0 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--muted); }
+.lgd span { display: inline-flex; align-items: center; gap: 6px; }
+.lgd i { width: 14px; height: 10px; border-radius: 3px; border: 1px solid var(--line); display: inline-block; }
+.ctxuse .sent, .ctxuse .fine { margin: 0; font-size: 12.5px; color: var(--muted); }
+.ctxuse .seg { justify-self: start; }
+
+
+/* info boxes */
+.faq { display: grid; gap: 10px; margin-top: 6px; }
+.waysfoot { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+.waysfoot .key { max-width: none; }
+@media (max-width: 860px) { .waysfoot { grid-template-columns: 1fr; gap: 0; } }
+.qa { background: var(--card); border: 1px solid var(--line); border-radius: 6px; margin: 0; }
+.qa .q { margin: 0; padding: 11px 14px; font-size: 14px; font-weight: 600; display: flex; gap: 8px; align-items: baseline; cursor: pointer; list-style: none; background: none; border: 0; width: 100%; }
+.qa .q::-webkit-details-marker { display: none; }
+.qa .q::after { content: ""; margin-left: auto; flex: none; width: 6px; height: 6px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: translateY(-3px) rotate(45deg); transition: transform .2s; }
+.qa[open] .q::after { transform: translateY(0) rotate(-135deg); }
+.qa:hover { border-color: var(--muted); }
+.qa { position: relative; }
+.qa[open] { border-radius: 6px 6px 0 0; border-bottom-color: transparent; z-index: 20; }
+.qbody { position: absolute; top: 100%; left: -1px; right: -1px; background: var(--card); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 6px 6px; box-shadow: 0 12px 28px rgba(0,0,0,.14); padding-bottom: 2px; }
+.qa[open]:hover .qbody, .qa[open]:hover { border-color: var(--muted); }
+.qbody > p { margin: 0; padding: 0 14px 12px 40px; font-size: 13.5px; color: var(--muted); }
+.outs { display: grid; gap: 6px; padding: 0 14px 14px 40px; }
+.out { margin: 0; }
+.out summary { margin: 0; border: 0; cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: #1e1e1e; color: #e6edf3; border-radius: 5px; font: 12px/1.3 var(--mono); }
+.out summary::-webkit-details-marker { display: none; }
+.out summary span { margin-left: auto; color: #8b949e; }
+.out summary::after { content: ""; width: 5px; height: 5px; border-right: 1.5px solid #8b949e; border-bottom: 1.5px solid #8b949e; transform: translateY(-2px) rotate(45deg); }
+.out[open] summary::after { transform: translateY(1px) rotate(-135deg); }
+.out[open] summary { border-radius: 5px 5px 0 0; }
+.outpre .cmd { color: #f0f6fc; font-weight: 600; }
+.outpre .ps { color: #3fb950; margin-right: 6px; user-select: none; }
+.outpre .sep { display: block; height: 0; margin: 8px 0; border-top: 1px dashed #3a3f46; }
+.outpre .res { color: #9aa4af; }
+.outpre { margin: 0; border: 0; max-height: 220px; overflow: auto; border-radius: 0 0 5px 5px; border-top: 1px solid #333; font-size: 11.5px; line-height: 1.5; padding: 10px 12px; }
+
+.qa .q::before { content: "?"; flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--acc-t); color: var(--acc); font-size: 11px; font-weight: 700; transform: translateY(-1px); }
+.qa p:not(.q) { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+/* comparison */
+.cmp { display: grid; grid-template-columns: 160px 1fr 1fr; max-width: 980px; font-size: 14px; }
+.cmp > div { padding: 10px 12px 10px 0; border-top: 1px solid var(--line); }
+.cmp .h { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; border-top: 0; }
+.cmp .h.mc { color: var(--mc); }
+.cmp .k { font-weight: 600; }
+.cmp .same { grid-column: 2 / 4; color: var(--muted); }
+.cmp span.dim { color: var(--muted); }
+
+/* code */
+details { margin-top: 4px; }
+summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 7px 12px; font-size: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 5px; }
+summary::-webkit-details-marker { display: none; }
+.codes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.codes p { margin: 0 0 6px; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+pre { margin: 0; background: #1e1e1e; color: #e6edf3; border: 1px solid #2d2d2d; border-radius: 6px; padding: 14px 16px; font: 12.5px/1.65 var(--mono); overflow-x: auto; white-space: pre; }
+pre .k { color: #ff7b72; } pre .f { color: #d2a8ff; } pre .s { color: #a5d6ff; } pre .c { color: #8b949e; font-style: italic; }
+
+/* three ways in */
+.wp { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 36px; align-items: start; padding-top: 14px; }
+.wp[hidden] { display: none; }
+.wpstack { display: grid; }
+.wpstack > .wp { grid-area: 1 / 1; }
+.wpstack > .wp[hidden] { display: grid; visibility: hidden; }
+@media (max-width: 860px) { .wpstack > .wp[hidden] { display: grid; } }
+.wp svg { max-width: 660px; margin: 0; }
+.wtext { display: grid; gap: 12px; align-content: start; padding-top: 6px; }
+.wtext .find, .wtext .pc { box-sizing: border-box; }
+.wtabs button { flex: 1 1 0; }
+.bar.loop { fill: var(--fg); } .bar.m { fill: var(--acc); } .bar.t { fill: var(--ok); } .bar.mc { fill: var(--mc); } .bar.dim { fill: var(--muted); }
+.gap { fill: var(--sys-t); }
+.opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+.opt { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 10px; align-content: start; }
+.opt h3 { font-size: 16px; }
+.opt h3 small { font-weight: 400; color: var(--muted); font-size: 13px; margin-left: 6px; }
+.opt svg { max-width: 280px; margin: 0; }
+.find { margin: 0; font-size: 14px; }
+.find b { display: block; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.pc { list-style: none; margin: 0; padding: 10px 0 0; border-top: 1px solid var(--line); display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+.pc li { padding-left: 18px; position: relative; }
+.pc li::before { position: absolute; left: 0; font: 600 14px/1.5 var(--mono); }
+.pc .p::before { content: "+"; color: var(--ok); }
+.pc .c::before { content: "−"; color: var(--bad); }
+.pc .p { color: var(--fg); }
+
+@media (max-width: 860px) {
+  .wp { grid-template-columns: 1fr; gap: 16px; }
+  .opts { grid-template-columns: 1fr; gap: 32px; }
+  .nm, .layout { grid-template-columns: 1fr; gap: 16px; }
+  .codes { grid-template-columns: 1fr; }
+  .cmp { grid-template-columns: 110px 1fr 1fr; font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { [data-step], .blk { transition: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <marker id="a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="tip" d="M0 0 L10 5 L0 10 z"/></marker>
+  <marker id="am" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="tip m" d="M0 0 L10 5 L0 10 z"/></marker>
+  <marker id="at" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="tip t" d="M0 0 L10 5 L0 10 z"/></marker>
+  <marker id="amc" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="tip mc" d="M0 0 L10 5 L0 10 z"/></marker>
+  <marker id="ad" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="tip dim" d="M0 0 L10 5 L0 10 z"/></marker>
+</defs></svg>
+<main>
+  <header class="top">
+    <h1>What is MCP?</h1>
+    <p class="lead">Model Context Protocol, from first principles: why it exists, what the parts are, how a model uses it, and what changes inside an agent.</p>
+  </header>
+
+  <!-- 0. Three ways in -->
+  <section class="section" id="ways">
+    <h2>Start here: four ways an agent reaches an external service</h2>
+    <p class="lead">A model only writes text. To act on an <strong class="ext">external service</strong> (a public API like GitHub's, a SaaS app, a database, your company's internal API), the agent gives it a <strong class="ext">tool</strong> and runs whatever the model asks for. The real question each time: how does the model learn what it can call, and with which inputs?</p>
+    <div class="tabs wtabs" role="tablist" aria-label="Ways to reach a service">
+      <button type="button" role="tab" id="wt-1" aria-selected="true" aria-controls="wp-1">bash + curl</button>
+      <button type="button" role="tab" id="wt-2" aria-selected="false" aria-controls="wp-2">skill + curl</button>
+      <button type="button" role="tab" id="wt-3" aria-selected="false" aria-controls="wp-3">bash + CLI</button>
+      <button type="button" role="tab" id="wt-4" aria-selected="false" aria-controls="wp-4">MCP</button>
+    </div>
+    <div class="wpstack">
+    <div class="wp panel" id="wp-1" role="tabpanel" aria-labelledby="wt-1">
+      <svg id="w-1" role="img" aria-label="The model writes a curl command from memory; bash runs it against the GitHub API"></svg>
+      <div class="wtext">
+        <p class="find"><b>Goal: call the GitHub API</b>The model has to write the curl command from memory. Nothing in its context lists GitHub's endpoints or inputs, so it relies on what it learned in training. That often works for a well-known API like GitHub's, but for an API it has never seen, it can only guess.</p>
+        <ul class="pc">
+          <li class="p">Works with any HTTP API, nothing to build</li>
+          <li class="c">Fine for GitHub, guesswork for an API it never saw</li>
+          <li class="c">Token sits in the shell, in the model's reach</li>
+          <li class="c">Needs a shell, and a shell can do anything</li>
+        </ul>
+        <div class="ctxuse" data-k="curl"></div>
+      </div>
+    </div>
+    <div class="wp panel" id="wp-2" role="tabpanel" aria-labelledby="wt-2" hidden>
+      <svg id="w-2" role="img" aria-label="The model first reads a skill file that documents the API, then writes the right curl command"></svg>
+      <div class="wtext">
+        <p class="find"><b>Goal: call the GitHub API</b>The model reads a skill before it calls the API. A skill is a SKILL.md file you write that explains the API: its endpoints, inputs and an example or two. At the start, the model only sees the skill's name and a one-line description. When a task needs it, the model reads the whole file and then writes the right curl command.</p>
+        <ul class="pc">
+          <li class="p">Works for any API, including internal ones</li>
+          <li class="p">Cheap on context: loaded only when needed</li>
+          <li class="c">Someone has to write it and keep it current; rarely off the shelf</li>
+          <li class="c">Still curl through a shell: same token and shell risks</li>
+        </ul>
+        <div class="ctxuse" data-k="skill"></div>
+      </div>
+    </div>
+    <div class="wp panel" id="wp-3" role="tabpanel" aria-labelledby="wt-3" hidden>
+      <svg id="w-3" role="img" aria-label="The model runs the CLI's help to learn the flags, then runs the real command, which calls the GitHub API"></svg>
+      <div class="wtext">
+        <p class="find"><b>Goal: call the GitHub API</b>The model asks the CLI how to use it. Most command-line tools explain themselves, so the model can run <code>gh issue create --help</code> to see the commands and flags, and then run the real command. It looks things up only when it needs to.</p>
+        <ul class="pc">
+          <li class="p">Self-describing; easiest for the model</li>
+          <li class="p">CLI handles login, paging, readable output</li>
+          <li class="c">Only where someone built a CLI</li>
+          <li class="c">Still needs a shell; can do anything the CLI can</li>
+        </ul>
+        <div class="ctxuse" data-k="cli"></div>
+      </div>
+    </div>
+    <div class="wp panel" id="wp-4" role="tabpanel" aria-labelledby="wt-4" hidden>
+      <svg id="w-4" role="img" aria-label="At startup the agent gets the tool list from the MCP server; later the model calls create_issue and the agent forwards it to the server, which calls the GitHub API"></svg>
+      <div class="wtext">
+        <p class="find"><b>Goal: call the GitHub API</b>The model gets the list of tools before it starts. When the session opens, the agent asks the MCP server which tools it offers and puts their names, descriptions and inputs into the model's context. So from the first call, the model knows exactly what it can use.</p>
+        <ul class="pc">
+          <li class="p">No shell needed: works in chat apps, IDEs, anywhere</li>
+          <li class="p">Server holds the keys, exposes only chosen actions</li>
+          <li class="c">Someone has to build and run the server</li>
+          <li class="c">Every tool's description fills context on every call</li>
+        </ul>
+        <div class="ctxuse" data-k="mcp"></div>
+      </div>
+    </div>
+    </div>
+    <div class="waysfoot">
+      <p class="key">All four are tool calls: the model writes text, the agent runs it. They differ in <b>how the model discovers what exists</b>, who holds the keys, and whether the agent needs a shell at all.</p>
+    </div>
+  </section>
+
+  <!-- 1. Why -->
+  <section class="section" id="why">
+    <h2>Why MCP exists</h2>
+    <p class="lead">Each of the first three options leaves a gap. curl guesses. A CLI exists only for some services. A skill works for anything, but someone has to write it, inside their own agent. And all three need a shell. So in practice, the people behind each agent (its developers, or you as the user) end up wiring up every service for it. MCP moves that work to the service, done once for everyone.</p>
+
+    <div class="tabs" role="tablist" aria-label="Integration views">
+      <button type="button" role="tab" id="nt-1" aria-selected="true" aria-controls="np-1">Without a standard</button>
+      <button type="button" role="tab" id="nt-2" aria-selected="false" aria-controls="np-2">With MCP</button>
+    </div>
+    <div class="nm panel" id="np-1" role="tabpanel" aria-labelledby="nt-1">
+      <svg viewBox="0 0 560 230" role="img" aria-label="Three AI apps each wired with custom code to three services: nine different integrations">
+        <g id="nm-apps"></g><g id="nm-svcs"></g>
+        <g id="nm-lines1"></g>
+        <text class="lb bad" x="280" y="224">9 custom integrations, all different</text>
+      </svg>
+      <div class="nm-text">
+        <h3>The same GitHub work, rebuilt in every agent</h3>
+        <p>You write a GitHub skill for your agent, Cursor's developers hand-code their own GitHub tools, and Claude's team builds yet another version. It's the same job done three times, and all three copies need fixing whenever GitHub changes its API. Now repeat that for Drive, Postgres and Slack.</p>
+        <p class="big bad"><b>Cost</b>Apps × services. 3 × 3 = 9 wrappers, all doing the same work.</p>
+      </div>
+    </div>
+    <div class="nm panel" id="np-2" role="tabpanel" aria-labelledby="nt-2" hidden>
+      <svg viewBox="0 0 560 230" role="img" aria-label="Each app has one MCP client and each service has one MCP server; any client can talk to any server using the same protocol">
+        <g id="nm-apps2"></g><g id="nm-svcs2"></g>
+        <g id="nm-lines2"></g>
+        <text class="lb mc" x="280" y="224">one protocol: any client ↔ any server</text>
+      </svg>
+      <div class="nm-text">
+        <h3>The service builds it once, every agent reuses it</h3>
+        <p>The service ships one <b>MCP server</b>, with its tool list built in. Each agent builds one <b>MCP client</b>. Any agent can connect to any server: no shell, no guessing, no skill to write.</p>
+        <p class="big mc"><b>Cost</b>Apps + services. 3 clients + 3 servers, written once each.</p>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- 2. One round trip -->
+  <section class="section" id="trip">
+    <h2>One request, step by step</h2>
+    <div class="tabs mcp" role="tablist" aria-label="Without or with MCP">
+      <button type="button" role="tab" id="st-1" aria-selected="true" aria-controls="sp-1">Without MCP</button>
+      <button type="button" role="tab" id="st-2" aria-selected="false" aria-controls="sp-2">With MCP</button>
+    </div>
+    <div class="panel" id="sp-1" role="tabpanel" aria-labelledby="st-1">
+    <div class="controls">
+      <p class="cap" id="cap-1" aria-live="polite"></p>
+      <div class="nav">
+        <span class="count" id="count-1"></span>
+        <div class="btns"><button type="button" id="back-1">Back</button><button type="button" class="primary" id="next-1">Next</button></div>
+      </div>
+    </div>
+    <div class="layout">
+      <svg id="seq-1" role="img" aria-label="Without MCP: the tool definitions come from your own code; the model returns a tool call and the agent runs its own function, which calls the GitHub API with your token."></svg>
+      <div class="ctx">
+        <p class="label">Model's context</p>
+        <p class="hint">Click a block to see what is actually sent.</p>
+        <ol id="ctx-1">
+          <li class="cdiv" data-at="1">loaded at session start</li>
+          <li data-raw="sys" class="blk sys" data-at="1"><span class="r">system</span><span class="t">You are a helpful agent.</span></li>
+          <li data-raw="owngh" class="blk def own" data-at="1"><span class="r">tool · written in your code</span><span class="t">github_create_issue(repo, title)<br>"Create an issue."</span></li>
+          <li class="cdiv" data-at="2">added this turn</li>
+          <li data-raw="user" class="blk user" data-at="2"><span class="r">user</span><span class="t">File a bug: login is broken</span></li>
+          <li data-raw="callown" class="blk asst" data-at="3"><span class="r">assistant · tool call</span><span class="t">github_create_issue("web", "Login broken")</span></li>
+          <li data-raw="res" class="blk res" data-at="4"><span class="r">tool result</span><span class="t">Issue #42 created</span></li>
+          <li data-raw="text" class="blk asst" data-at="5"><span class="r">assistant</span><span class="t">Filed it as #42.</span></li>
+        </ol>
+      </div>
+    </div>
+    </div>
+    <div class="panel" id="sp-2" role="tabpanel" aria-labelledby="st-2" hidden>
+    <div class="controls">
+      <p class="cap" id="cap-2" aria-live="polite"></p>
+      <div class="nav">
+        <span class="count" id="count-2"></span>
+        <div class="btns"><button type="button" id="back-2">Back</button><button type="button" class="primary" id="next-2">Next</button></div>
+      </div>
+    </div>
+    <div class="layout">
+      <svg id="seq-2" role="img" aria-label="With MCP: at session start the agent's MCP client lists tools from the MCP server; each turn the model returns a tool call, the agent passes it to its MCP client, the server calls the GitHub API."></svg>
+      <div class="ctx">
+        <p class="label">Model's context</p>
+        <p class="hint">Click a block to see what is actually sent.</p>
+        <ol id="ctx-2">
+          <li class="cdiv" data-at="1">loaded at session start</li>
+          <li data-raw="sys" class="blk sys" data-at="1"><span class="r">system</span><span class="t">You are a helpful agent.</span></li>
+          <li data-raw="gh" class="blk def mc" data-at="1"><span class="r">tool · from GitHub MCP server</span><span class="t">create_issue(repo, title)<br>"Create a GitHub issue."</span></li>
+          <li class="cdiv" data-at="2">added this turn</li>
+          <li data-raw="user" class="blk user" data-at="2"><span class="r">user</span><span class="t">File a bug: login is broken</span></li>
+          <li data-raw="callgh" class="blk asst" data-at="3"><span class="r">assistant · tool call</span><span class="t">create_issue("web", "Login broken")</span></li>
+          <li data-raw="res" class="blk res" data-at="4"><span class="r">tool result</span><span class="t">Issue #42 created</span></li>
+          <li data-raw="text" class="blk asst" data-at="5"><span class="r">assistant</span><span class="t">Filed it as #42.</span></li>
+        </ol>
+      </div>
+    </div>
+    <p class="key">The model's context looks the same in both tabs: a tool definition in, a tool call out. What changes is who wrote the tool and where it runs. With MCP, the agent only forwards the call; the server does the work.</p>
+    </div>
+  </section>
+
+  <!-- 3. What runs where -->
+  <section class="section" id="where">
+    <h2>What runs where</h2>
+    <p class="lead">The same GitHub example as code, simplified for illustration. On your side: the agent, with an MCP client inside it. On the server side: the MCP server, which calls GitHub's API using your GitHub token, sent along with each request. Between them is a single HTTP endpoint.</p>
+    <p class="lead">The code uses <code>mcp</code>, the official MCP Python SDK. Anthropic created MCP and its SDKs in 2024. Since December 2025 the protocol belongs to the Agentic AI Foundation, part of the Linux Foundation; the SDKs are maintained in the open in the project's <code>modelcontextprotocol</code> GitHub organization, with Anthropic still contributing.</p>
+    <svg class="wsvg" viewBox="0 0 660 190" role="img" aria-label="Your machine runs your agent with an MCP client; it sends POST /mcp requests over HTTPS to the MCP server on the server side, which calls the GitHub API with its token">
+      <rect class="zone" x="6.5" y="14.5" width="262" height="160" rx="8"/><text class="frame-t" x="22" y="38">Your machine</text>
+      <rect class="hd loop" x="22" y="74" width="120" height="44" rx="6"/><text class="hdt loop" x="82" y="100.5">Your agent</text>
+      <rect class="chip" x="150" y="78" width="100" height="36" rx="5"/><text class="chipt" x="200" y="100.5">MCP client</text>
+      <rect class="zone" x="386.5" y="14.5" width="266" height="160" rx="8"/><text class="frame-t" x="402" y="38">Server side</text>
+      <rect class="hd mc" x="402" y="74" width="120" height="44" rx="6"/><text class="hdt mc" x="462" y="100.5">MCP server</text>
+      <rect class="hd ev" x="552" y="74" width="88" height="44" rx="6"/><text class="hdt" x="596" y="100.5">GitHub API</text>
+      <line class="ar mc" x1="254" y1="96" x2="398" y2="96" marker-start="url(#amc)" marker-end="url(#amc)"/>
+      <text class="lb mc" x="326" y="86">POST /mcp</text>
+      <text class="lb dim" x="326" y="114">JSON-RPC · HTTPS</text>
+      <line class="ar dim" x1="524" y1="96" x2="548" y2="96" marker-end="url(#ad)"/>
+      <text class="sub" x="462" y="140">calls GitHub with your token</text>
+      <text class="sub" x="136" y="140">model API key + your GitHub sign-in</text>
+    </svg>
+    <div class="tabs mcp" role="tablist" aria-label="Code">
+      <button type="button" role="tab" id="ct-1" aria-selected="true" aria-controls="cp-1">Your side: agent code</button>
+      <button type="button" role="tab" id="ct-2" aria-selected="false" aria-controls="cp-2">Your side: just config</button>
+      <button type="button" role="tab" id="ct-3" aria-selected="false" aria-controls="cp-3">Server side: MCP server</button>
+      <button type="button" role="tab" id="ct-4" aria-selected="false" aria-controls="cp-4">On the wire</button>
+    </div>
+    <div class="cpanel panel" id="cp-1" role="tabpanel" aria-labelledby="ct-1">
+      <pre data-code="agent"></pre>
+      <aside class="cside">
+        <div><p class="clbl">What it shows</p><p>The MCP client is the <code>Client</code> object from the MCP Python SDK. It calls <code>list_tools()</code> once at session start and <code>call_tool()</code> for each tool call. Everything else is the normal agent loop.</p></div>
+        <div><p class="clbl real">In practice</p><p>Few people write this. Agents like Claude Code, Cursor or the Claude apps have an MCP client built in, so you only add the server in config (next tab). The client also runs the sign-in, left out here.</p></div>
+      </aside>
+    </div>
+    <div class="cpanel panel" id="cp-2" role="tabpanel" aria-labelledby="ct-2" hidden>
+      <pre data-code="config"></pre>
+      <aside class="cside">
+        <div><p class="clbl">What it shows</p><p>No code. The agent's built-in MCP client connects, lists the tools and forwards each call, exactly like the first tab.</p></div>
+        <div><p class="clbl real">In practice</p><p>This is how most people use MCP. GitHub's own hosted server lives at <code>https://api.githubcopilot.com/mcp/</code>; the first connect opens a GitHub sign-in in your browser.</p></div>
+      </aside>
+    </div>
+    <div class="cpanel panel" id="cp-3" role="tabpanel" aria-labelledby="ct-3" hidden>
+      <pre data-code="server1" data-v="1"></pre>
+      <pre data-code="server" data-v="2" hidden></pre>
+      <div class="cright">
+        <div class="seg" role="group" aria-label="Server version">
+        <button type="button" aria-pressed="true" data-v="1">Simple: one tool</button>
+        <button type="button" aria-pressed="false" data-v="2">Realistic: toolsets</button>
+      </div>
+        <aside class="cside" data-v="1">
+        <div><p class="clbl">What it shows</p><p>A tool is a name, a description and an input schema, plus the code that runs. The MCP Python SDK builds the first three from the function's name, docstring and type hints. The server holds no token of its own: each request brings the caller's.</p></div>
+        <div><p class="clbl real">In practice</p><p>Real servers have many tools, not one. Switch to Realistic to see how they are organized.</p></div>
+      </aside>
+<aside class="cside" data-v="2" hidden>
+        <div><p class="clbl">What it shows</p><p>Tools are grouped into toolsets. The server registers all of them once, but each user picks which toolsets they want in their own config, sent as a header with every request. <code>tools/list</code> answers with just those, so each user's context holds only their tools.</p></div>
+        <div><p class="clbl real">In practice</p><p>This is how GitHub's hosted server works: you choose toolsets with an <code>X-MCP-Toolsets</code> header, or a URL like <code>/mcp/x/issues</code>. Its local version, which serves only you, reads them from an environment variable at startup instead. The real server is written in Go and has dozens of tools per toolset.</p></div>
+      </aside>
+      </div>
+    </div>
+    <div class="cpanel panel" id="cp-4" role="tabpanel" aria-labelledby="ct-4" hidden>
+      <div class="wire">
+        <div class="tabs subtabs" role="tablist" aria-label="Wire steps">
+          <button type="button" role="tab" id="wt1" aria-selected="true" aria-controls="wg1">1 · Session start: ask for the tools</button>
+          <button type="button" role="tab" id="wt2" aria-selected="false" aria-controls="wg2">2 · Each turn: call a tool</button>
+        </div>
+        <div class="wgroup" id="wg1" role="tabpanel" aria-labelledby="wt1">
+          <div class="wblk"><span class="wtag">Request · curl</span><pre data-code="w1q"></pre></div>
+          <div class="wblk"><span class="wtag">Response · HTTP + JSON</span><pre data-code="w1r"></pre></div>
+        </div>
+        <div class="wgroup" id="wg2" role="tabpanel" aria-labelledby="wt2" hidden>
+          <div class="wblk"><span class="wtag">Request · curl</span><pre data-code="w2q"></pre></div>
+          <div class="wblk"><span class="wtag">Response · HTTP + JSON</span><pre data-code="w2r"></pre></div>
+        </div>
+      </div>
+      <aside class="cside">
+        <div><p class="clbl">What it shows</p><p>What the MCP client actually sends, written as curl so you could replay it. MCP over HTTP is plain JSON-RPC: always <code>POST</code> to one URL, and the <code>method</code> field says what to do. Your token and toolset choice travel as headers.</p></div>
+        <div><p class="clbl real">In practice</p><p>Nobody sends these by hand; the MCP client does. Before step 1 it sends one <code>initialize</code> request, which settles the protocol version and returns the <code>Mcp-Session-Id</code>; both go on every later request. Every message is a POST to the same URL; the path is the server's choice, <code>/mcp</code> by convention. Servers may also stream a reply as server-sent events instead of plain JSON. A local server gets the same JSON over stdin/stdout instead of HTTP.</p></div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
+  const mk = { '': 'url(#a)', m: 'url(#am)', t: 'url(#at)', mc: 'url(#amc)', bad: 'url(#a)', dim: 'url(#ad)' };
+
+  /* ---------- N x M ---------- */
+  const apps = ['Claude', 'Cursor', 'Your agent'], svcs = ['GitHub', 'Google Drive', 'Postgres'];
+  const ys = [30, 98, 166];
+  function boxes(g, names, x, w, cls) {
+    names.forEach((n, i) => { g.append(el('rect', { class: 'hd ' + cls, x, y: ys[i], width: w, height: 32, rx: 6 })); g.append(el('text', { class: 'hdt ' + cls, x: x + w / 2, y: ys[i] + 20.5 }, n)); });
+  }
+  boxes(document.getElementById('nm-apps'), apps, 8, 108, 'loop');
+  boxes(document.getElementById('nm-svcs'), svcs, 444, 108, 'ev');
+  const l1 = document.getElementById('nm-lines1');
+  ys.forEach(a => ys.forEach(b => l1.append(el('path', { class: 'ar bad dash', d: `M118 ${a + 16} C 280 ${a + 16}, 280 ${b + 16}, 440 ${b + 16}`, 'marker-end': 'url(#a)' }))));
+
+  boxes(document.getElementById('nm-apps2'), apps, 8, 108, 'loop');
+  boxes(document.getElementById('nm-svcs2'), svcs, 444, 108, 'ev');
+  const l2 = document.getElementById('nm-lines2');
+  ys.forEach(a => ys.forEach(b => l2.append(el('path', { class: 'ar mc', d: `M178 ${a + 16} C 280 ${a + 16}, 280 ${b + 16}, 382 ${b + 16}`, 'stroke-opacity': .55 }))));
+  ys.forEach(y => {
+    l2.append(el('rect', { class: 'chip', x: 120, y: y + 4, width: 58, height: 24, rx: 4 })); l2.append(el('text', { class: 'chipt', x: 149, y: y + 20 }, 'client'));
+    l2.append(el('rect', { class: 'chip', x: 382, y: y + 4, width: 58, height: 24, rx: 4 })); l2.append(el('text', { class: 'chipt', x: 411, y: y + 20 }, 'server'));
+  });
+
+  /* ---------- tabs ---------- */
+  function tabs(ids) {
+    const btns = ids.map(i => document.getElementById(i[0]));
+    btns.forEach((b, n) => b.addEventListener('click', () => {
+      btns.forEach((o, m) => { o.setAttribute('aria-selected', m === n); document.getElementById(ids[m][1]).hidden = m !== n; });
+    }));
+  }
+  tabs([['nt-1', 'np-1'], ['nt-2', 'np-2']]);
+  /* ---------- four ways: sequence diagrams ---------- */
+  function seqDraw(svg, cols, events) {
+    const cx = {}; cols.forEach(c => cx[c.k] = c.x);
+    const top = [], body = [];
+    let y = 44, first = null;
+    const arrow = (a, b, label, cls) => {
+      const lines = label.split('\n');
+      y += 26 + 13 * (lines.length - 1); if (first === null) first = y;
+      const right = cx[b] > cx[a];
+      const x1 = cx[a] + (right ? 4 : -4), x2 = cx[b] + (right ? -4 : 4);
+      lines.forEach((t, i) => body.push(el('text', { class: 'lb ' + cls + (i ? ' l2' : ''), x: (x1 + x2) / 2, y: y - 6 - 13 * (lines.length - 1 - i) }, t)));
+      body.push(el('line', { class: 'ar ' + cls, x1, y1: y, x2, y2: y, 'marker-end': mk[cls] }));
+    };
+    const run = ev => {
+      if (ev.m) arrow(...ev.m);
+      else if (ev.note) { y += 18; body.push(el('text', { class: 'lb st ' + (ev.note[2] || 'dim'), x: cx[ev.note[0]] + 10, y }, ev.note[1])); }
+      else if (ev.gap) { y += 30; body.push(el('rect', { class: 'gap', x: 4, y: y - 15, width: 652, height: 20, rx: 4 })); body.push(el('text', { class: 'lb dim', x: 330, y: y - 1 }, ev.gap)); }
+      else if (ev.call) {
+        const [a, b, req, res, cls] = ev.call;
+        arrow(a, b, req, ''); const y0 = y;
+        (ev.inner || []).forEach(run);
+        arrow(b, a, res, cls);
+        body.push(el('rect', { class: 'bar ' + cls, x: cx[b] - 3, y: y0, width: 6, height: y - y0 }));
+      }
+    };
+    events.forEach(run);
+    const end = y + 18;
+    cols.forEach(c => {
+      top.push(el('rect', { class: 'hd ' + c.cls, x: c.x - c.w / 2, y: 6, width: c.w, height: 30, rx: 6 }));
+      top.push(el('text', { class: 'hdt ' + c.cls, x: c.x, y: 25.5 }, c.name));
+      top.push(el('line', { class: 'life', x1: c.x, y1: 36, x2: c.x, y2: end }));
+    });
+    top.push(el('rect', { class: 'bar loop', x: cx.h - 3, y: first, width: 6, height: y - first }));
+    svg.setAttribute('viewBox', '0 0 660 ' + (end + 4));
+    [...top, ...body].forEach(n => svg.append(n));
+  }
+  const base = (tool, tcls) => [
+    { k: 'u', x: 46, w: 80, name: 'User', cls: '' },
+    { k: 'h', x: 170, w: 124, name: 'Agent process', cls: 'loop' },
+    { k: 'm', x: 384, w: 90, name: 'Model', cls: 'm' },
+    { k: 't', x: 512, w: 112, name: tool, cls: tcls },
+    { k: 'a', x: 616, w: 84, name: 'GitHub API', cls: 'ev' }
+  ];
+  const ask = { m: ['u', 'h', 'file a bug', ''] };
+  const llm = (res, inner) => ({ call: ['h', 'm', 'execute_llm_call', res, 'm'], inner });
+  const post = { call: ['t', 'a', 'POST /issues', '201 #42', 'dim'] };
+  seqDraw(document.getElementById('w-1'), base('Tool: bash', 't'), [
+    ask,
+    llm('tool_calls: bash', [{ note: ['m', 'which endpoint? which inputs?', 'bad'] }, { note: ['m', 'not sure, guesses', 'bad'] }]),
+    { call: ['h', 't', '$ curl -X POST …/issues', '{"number": 42}', 't'], inner: [post] }
+  ]);
+  seqDraw(document.getElementById('w-2'), base('Tool: bash', 't'), [
+    { gap: 'at startup: only each skill\'s frontmatter (name + description) goes into context' },
+    ask,
+    llm('tool_calls: bash', [{ note: ['m', 'knows only: "github: how to', 'dim'] }, { note: ['m', 'call the GitHub API"', 'dim'] }]),
+    { call: ['h', 't', '$ cat SKILL.md', 'whole SKILL.md: endpoints, inputs…', 't'], inner: [{ note: ['t', 'reads the full', 'dim'] }, { note: ['t', 'github skill file', 'dim'] }] },
+    llm('tool_calls: bash'),
+    { call: ['h', 't', '$ curl -X POST …/issues', '{"number": 42}', 't'], inner: [post] }
+  ]);
+  seqDraw(document.getElementById('w-3'), base('Tool: bash', 't'), [
+    ask,
+    llm('tool_calls: bash'),
+    { call: ['h', 't', '$ gh issue -h', '--title --body --repo', 't'], inner: [{ note: ['t', 'local, no API call', 'dim'] }] },
+    llm('tool_calls: bash'),
+    { call: ['h', 't', '$ gh issue create …', '…/issues/42', 't'], inner: [post] }
+  ]);
+  seqDraw(document.getElementById('w-4'), base('MCP server', 'mc'), [
+    { call: ['h', 't', 'tools/list', 'create_issue(repo, title)', 'mc'] },
+    { gap: 'at startup, before any message' },
+    ask,
+    llm('tool_calls: create_issue'),
+    { call: ['h', 't', 'tools/call create_issue', '#42 created', 'mc'], inner: [post] }
+  ]);
+  tabs([['wt-1', 'wp-1'], ['wt-2', 'wp-2'], ['wt-3', 'wp-3'], ['wt-4', 'wp-4']]);
+
+  tabs([['st-1', 'sp-1'], ['st-2', 'sp-2']]);
+
+  /* ---------- step-by-step sequences ---------- */
+  function stepper(n, cols, steps, caps) {
+    const seq = document.getElementById('seq-' + n);
+    const cx = {}; cols.forEach(c => cx[c.k] = c.x);
+    let y = 44;
+    const groups = [];
+    steps.forEach((evs, i) => {
+      const g = el('g', { 'data-step': i + 1 });
+      let first = null;
+      const arrow = (a, b, label, cls) => {
+        const lines = label.split('\n');
+        y += 26 + 13 * (lines.length - 1); if (first === null) first = y;
+        const right = cx[b] > cx[a];
+        const x1 = cx[a] + (right ? 4 : -4), x2 = cx[b] + (right ? -4 : 4);
+        lines.forEach((t, i) => g.append(el('text', { class: 'lb ' + cls + (i ? ' l2' : ''), x: (x1 + x2) / 2, y: y - 6 - 13 * (lines.length - 1 - i) }, t)));
+        g.append(el('line', { class: 'ar ' + cls, x1, y1: y, x2, y2: y, 'marker-end': mk[cls] }));
+      };
+      const run = ev => {
+        if (ev.m) arrow(...ev.m);
+        else if (ev.note) { y += 20; g.append(el('text', { class: 'lb st ' + (ev.note[2] || 'dim'), x: cx[ev.note[0]] + 10, y }, ev.note[1])); }
+        else if (ev.gap) { y += 32; g.append(el('rect', { class: 'gap', x: 4, y: y - 15, width: 652, height: 20, rx: 4 })); g.append(el('text', { class: 'lb dim', x: 330, y: y - 1 }, ev.gap)); }
+        else {
+          const [a, b, req, res, cls] = ev.call;
+          arrow(a, b, req, ''); const y0 = y;
+          (ev.inner || []).forEach(run);
+          arrow(b, a, res, cls);
+          g.append(el('rect', { class: 'bar ' + cls, x: cx[b] - 3, y: y0, width: 6, height: y - y0 }));
+        }
+      };
+      evs.forEach(run);
+      if (first !== null) g.insertBefore(el('rect', { class: 'bar loop', x: cx.h - 3, y: first, width: 6, height: y - first }), g.firstChild);
+      groups.push(g);
+    });
+    const end = y + 16;
+    cols.forEach(c => {
+      seq.append(el('rect', { class: 'hd ' + c.cls, x: c.x - c.w / 2, y: 6, width: c.w, height: 30, rx: 6 }));
+      seq.append(el('text', { class: 'hdt ' + c.cls, x: c.x, y: 25.5 }, c.name));
+      seq.append(el('line', { class: 'life', x1: c.x, y1: 36, x2: c.x, y2: end }));
+    });
+    groups.forEach(g => seq.append(g));
+    seq.setAttribute('viewBox', '0 0 660 ' + (end + 4));
+    let cur = 0;
+    const cap = document.getElementById('cap-' + n), count = document.getElementById('count-' + n);
+    const back = document.getElementById('back-' + n), next = document.getElementById('next-' + n);
+    const items = [...document.querySelectorAll('#ctx-' + n + ' [data-at]')];
+    const last = steps.length;
+    const render = () => {
+      seq.querySelectorAll('[data-step]').forEach(g => g.classList.toggle('ghost', +g.dataset.step > cur));
+      items.forEach(b => { const at = +b.dataset.at; b.classList.toggle('ghost', at > cur); b.classList.toggle('new', b.classList.contains('blk') && at === cur && cur > 0); });
+      cap.textContent = caps[cur];
+      count.textContent = cur + ' / ' + last;
+      back.disabled = cur === 0; next.disabled = cur === last;
+    };
+    back.addEventListener('click', () => { if (cur > 0) { cur--; render(); } });
+    next.addEventListener('click', () => { if (cur < last) { cur++; render(); } });
+    render();
+  }
+  const call = (a, b, req, res, cls, inner) => ({ call: [a, b, req, res, cls], inner });
+  const U = { k: 'u', x: 40, w: 72, name: 'User', cls: '' }, H = { k: 'h', x: 140, w: 112, name: 'Agent (host)', cls: 'loop' }, M = { k: 'm', x: 264, w: 84, name: 'Model', cls: 'm' };
+  stepper(1, [U, H, { k: 'm', x: 380, w: 84, name: 'Model', cls: 'm' },
+    { k: 't', x: 498, w: 118, name: 'Your tool code', cls: 't' },
+    { k: 'g', x: 616, w: 84, name: 'GitHub API', cls: 'ev' }], [
+    [{ gap: 'session start · once' }, { note: ['h', 'tool definitions: from your own code, nothing fetched', 'dim'] }],
+    [{ gap: 'each turn' }, { m: ['u', 'h', 'file a bug', ''] }],
+    [call('h', 'm', 'execute_llm_call', 'tool_calls: github_create_issue', 'm')],
+    [call('h', 't', 'github_create_issue(…)', '#42 created', 't', [call('t', 'g', 'POST + token', '201', 'dim')])],
+    [call('h', 'm', 'execute_llm_call', '"Filed #42."', 'm'), { m: ['h', 'u', 'Filed #42.', ''] }]
+  ], [
+    'Five players. Your tool code is a function inside the agent. It calls GitHub\'s API directly, with your token.',
+    'Session start: the agent puts the system prompt and the tool definition you wrote into the context. Nothing is fetched; it comes from your own code.',
+    'A turn starts: your message is added to the context.',
+    'The agent sends the whole context to the model. The model can\'t call anything; it writes a tool call: github_create_issue with these arguments.',
+    'The agent calls its own github_create_issue() function. That code sends the request to GitHub\'s API with your token and returns the result.',
+    'The result goes into the context, the model is called again and answers in plain text.'
+  ]);
+  stepper(2, [U, H, { k: 'm', x: 316, w: 84, name: 'Model', cls: 'm' },
+    { k: 'c', x: 416, w: 100, name: 'MCP client', cls: 'mc' },
+    { k: 's', x: 520, w: 104, name: 'MCP server', cls: 'mc' },
+    { k: 'g', x: 616, w: 84, name: 'GitHub API', cls: 'ev' }], [
+    [{ gap: 'session start · once' }, call('h', 'c', 'list tools', 'tool definitions', 'mc', [call('c', 's', 'tools/list', 'tool list', 'mc')])],
+    [{ gap: 'each turn' }, { m: ['u', 'h', 'file a bug', ''] }],
+    [call('h', 'm', 'execute_llm_call', 'tool_calls: create_issue', 'm')],
+    [call('h', 'c', 'call_tool(…)', '#42 created', 'mc', [call('c', 's', 'tools/call', '#42 created', 'mc', [call('s', 'g', 'POST /issues', '201', 'dim')])])],
+    [call('h', 'm', 'execute_llm_call', '"Filed #42."', 'm'), { m: ['h', 'u', 'Filed #42.', ''] }]
+  ], [
+    'Six players. The MCP client is an object inside the agent, one per server. The MCP server wraps GitHub. The model only ever talks to the agent.',
+    'Session start, once: the MCP client asks the server what tools it has (tools/list). Their names, descriptions and inputs go into the context next to the system prompt, and stay there for every turn.',
+    'A turn starts: your message is added to the context.',
+    'The agent sends the whole context to the model. The model can\'t call anything; it writes a tool call: create_issue with these arguments.',
+    'The agent looks up which server listed create_issue and calls call_tool() on that server\'s client. The client sends tools/call; the server calls GitHub\'s API and returns the result as text.',
+    'The result goes into the context, the model is called again and answers in plain text. The next turn starts at step 2: the tools are already loaded.'
+  ]);
+
+  /* ---------- expandable context blocks ---------- */
+  const J = (o, ind = '', pre = 0) => {
+    const flat = JSON.stringify(o).replace(/":/g, '": ').replace(/,"/g, ', "');
+    if (flat.length + ind.length + pre < 46 || o === null || typeof o !== 'object') return flat;
+    const n = ind + '  ';
+    if (Array.isArray(o)) return '[\n' + o.map(v => n + J(v, n)).join(',\n') + '\n' + ind + ']';
+    return '{\n' + Object.keys(o).map(k => n + JSON.stringify(k) + ': ' + J(o[k], n, k.length + 4)).join(',\n') + '\n' + ind + '}';
+  };
+  const toolDef = (name, description, props, req) => ({ name, description, input_schema: { type: 'object', properties: props, required: req } });
+  const S = d => d ? { type: 'string', description: d } : { type: 'string' };
+  const ghDef = toolDef('create_issue', 'Create a GitHub issue.', { repo: S(), title: S(), body: S('Optional details') }, ['repo', 'title']);
+  const readDef = toolDef('read_file', 'Read a text file.', { path: S() }, ['path']);
+  const API = 'Sent in the request\'s tools list. The API turns it into text the model reads before the conversation starts.';
+  const RAW = {
+    sys: ['Sent as the request\'s system field: plain text, before everything else.', J({ system: 'You are a helpful agent.' })],
+    read: ['Written by you, in your agent\'s code. ' + API, J(readDef)],
+    owngh: ['Written by you, in your agent\'s code. ' + API, J(toolDef('github_create_issue', 'Create an issue.', { repo: S(), title: S() }, ['repo', 'title']))],
+    own3: ['All three written by you, in your agent\'s code. ' + API, J([readDef,
+      toolDef('github_create_issue', 'Create an issue.', { repo: S(), title: S() }, ['repo', 'title']),
+      toolDef('slack_post', 'Post to Slack.', { channel: S(), text: S() }, ['channel', 'text'])])],
+    gh: ['The GitHub MCP server sent this in its tools/list reply (as name, description, inputSchema). The agent copies it into the tools list unchanged. Same shape as a tool you wrote: the model can\'t tell the difference.', J(ghDef)],
+    slack: ['From the Slack MCP server\'s tools/list reply, copied in the same way.', J(toolDef('post_message', 'Post a message to Slack.', { channel: S(), text: S() }, ['channel', 'text']))],
+    user: ['Your message, as a user turn.', J({ role: 'user', content: 'File a bug: login is broken' })],
+    callgh: ['The model\'s reply: a request, not an action. The agent\'s code looks up which server listed create_issue at startup (GitHub), then calls call_tool() on its client object for that server. That function sends tools/call to the server.', J({ role: 'assistant', content: [{ type: 'tool_use', id: 'toolu_01', name: 'create_issue', input: { repo: 'web', title: 'Login broken' } }] })],
+    callown: ['The model\'s reply: a structured request. Your agent sees tool_use and runs its own github_create_issue function.', J({ role: 'assistant', content: [{ type: 'tool_use', id: 'toolu_01', name: 'github_create_issue', input: { repo: 'web', title: 'Login broken' } }] })],
+    res: ['The result goes back as a user-role message. The id ties it to the call the model made.', J({ role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_01', content: 'Issue #42 created' }] })],
+    text: ['A plain text reply: no tool_use, so the agent stops and shows it to you.', J({ role: 'assistant', content: 'Filed it as #42.' })]
+  };
+  document.querySelectorAll('.blk[data-raw]').forEach(b => {
+    const r = RAW[b.dataset.raw]; if (!r) return;
+    const box = document.createElement('div'); box.className = 'raw';
+    const p = document.createElement('p'); p.textContent = r[0];
+    const pre = document.createElement('pre'); pre.textContent = r[1];
+    box.append(p, pre); b.append(box);
+    box.addEventListener('click', e => e.stopPropagation());
+    b.tabIndex = 0; b.setAttribute('role', 'button'); b.setAttribute('aria-expanded', 'false');
+    const toggle = () => { const o = b.classList.toggle('open'); b.setAttribute('aria-expanded', o); };
+    b.addEventListener('click', toggle);
+    b.addEventListener('keydown', e => { if (e.target === b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(); } });
+  });
+
+  /* ---------- what runs where: code ---------- */
+  const CODE = {
+    agent: `# agent.py: runs on your machine
+import anthropic
+import anyio
+from mcp import Client
+
+llm = anthropic.Anthropic()
+
+
+async def main():
+    # MCP client: one per server, connection stays open.
+    # On first connect you sign in to GitHub (OAuth, omitted here);
+    # after that every request carries your GitHub token.
+    async with Client("https://github-mcp.example.com/mcp") as github_mcp_client:
+        # session start, once: tools/list
+        listed = await github_mcp_client.list_tools()
+        tools = [
+            {
+                "name": t.name,
+                "description": t.description,
+                "input_schema": t.input_schema,
+            }
+            for t in listed.tools
+        ]
+
+        messages = []
+        while True:  # agent loop: one turn per user message
+            user_input = input("You: ")  # e.g. "File a bug: login is broken"
+            messages.append({"role": "user", "content": user_input})
+
+            while True:  # LLM loop: model + tools until it answers in text
+                reply = llm.messages.create(
+                    model="claude-opus-5-5",
+                    max_tokens=1024,
+                    tools=tools,
+                    messages=messages,
+                )
+                messages.append({"role": "assistant", "content": reply.content})
+
+                calls = [b for b in reply.content if b.type == "tool_use"]
+                if not calls:  # plain text: turn is done
+                    print("Assistant:", reply.content[0].text)
+                    break
+
+                results = []
+                for c in calls:  # tools/call
+                    r = await github_mcp_client.call_tool(c.name, c.input)
+                    results.append(
+                        {
+                            "type": "tool_result",
+                            "tool_use_id": c.id,
+                            "content": r.content[0].text,
+                        }
+                    )
+                messages.append({"role": "user", "content": results})
+
+
+anyio.run(main)`,
+    config: `// .mcp.json in your project (Claude Code). Other agents use a similar file.
+{
+  "mcpServers": {
+    "github": {
+      "type": "http",
+      "url": "https://github-mcp.example.com/mcp",
+      "headers": { "X-MCP-Toolsets": "issues,repos" }
+    }
+  }
+}`,
+    server1: `# server.py: runs on the server side
+import httpx
+from mcp.server import MCPServer
+from mcp.server.auth.middleware.auth_context import get_access_token
+
+mcp = MCPServer("github")  # + token_verifier and auth settings (omitted)
+
+
+@mcp.tool()
+def create_issue(repo: str, title: str, body: str = "") -> str:
+    """Create a GitHub issue."""
+    token = get_access_token().token  # the caller's own GitHub token, from sign-in
+    r = httpx.post(
+        f"https://api.github.com/repos/{repo}/issues",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"title": title, "body": body},
+    )
+    r.raise_for_status()
+    return f"Issue #{r.json()['number']} created"
+
+
+# start it:  uv run mcp run server.py --transport streamable-http
+# serves:    http://localhost:8000/mcp  (put it behind HTTPS to go public)`,
+    server: `# server.py: runs on the server side
+import httpx
+from mcp.server import MCPServer
+from mcp.server.auth.middleware.auth_context import get_access_token
+
+mcp = MCPServer("github")  # + token_verifier and auth settings (omitted)
+
+
+def github(method: str, path: str, **kwargs) -> dict:
+    """Call GitHub's REST API as the user who sent this request."""
+    token = get_access_token().token  # the caller's own GitHub token, from sign-in
+    r = httpx.request(
+        method,
+        f"https://api.github.com{path}",
+        headers={"Authorization": f"Bearer {token}"},
+        **kwargs,
+    )
+    r.raise_for_status()
+    return r.json()
+
+
+# --- issues toolset ---
+def create_issue(repo: str, title: str, body: str = "") -> str:
+    """Create a GitHub issue."""
+    issue = github("POST", f"/repos/{repo}/issues", json={"title": title, "body": body})
+    return f"Issue #{issue['number']} created"
+
+
+def list_issues(repo: str, state: str = "open") -> str:
+    """List issues in a repository."""
+    ...  # code
+
+
+# --- pull_requests toolset ---
+def create_pull_request(repo: str, title: str, head: str, base: str) -> str:
+    """Open a pull request."""
+    ...  # code
+
+
+def merge_pull_request(repo: str, number: int) -> str:
+    """Merge a pull request."""
+    ...  # code
+
+
+# --- repos toolset ---
+def get_file_contents(repo: str, path: str) -> str:
+    """Read a file from a repository."""
+    ...  # code
+
+
+def search_code(query: str) -> str:
+    """Search code across GitHub."""
+    ...  # code
+
+
+TOOLSETS = {
+    "issues": [create_issue, list_issues],
+    "pull_requests": [create_pull_request, merge_pull_request],
+    "repos": [get_file_contents, search_code],
+}
+
+# Register every tool once, at startup.
+for fns in TOOLSETS.values():
+    for fn in fns:
+        mcp.tool()(fn)  # same as putting @mcp.tool() above the function
+
+
+# Each user picks toolsets in their own config, sent as a header on every
+# request: "X-MCP-Toolsets": "issues,repos". When answering tools/list, the
+# server returns only those, so each user's context holds just their tools.
+def tools_for(headers: dict) -> list:
+    chosen = headers.get("X-MCP-Toolsets", "repos,issues,pull_requests")
+    return [fn for name in chosen.split(",") for fn in TOOLSETS[name]]
+
+
+# (wiring tools_for() into tools/list depends on the SDK; omitted)
+
+# start it:  uv run mcp run server.py --transport streamable-http
+# serves:    http://localhost:8000/mcp  (put it behind HTTPS to go public)`,
+    w1q: `curl -X POST https://github-mcp.example.com/mcp \\
+  -H "Authorization: Bearer $GITHUB_TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -H "Accept: application/json, text/event-stream" \\
+  -H "Mcp-Session-Id: 4f9c2e…" \\
+  -H "MCP-Protocol-Version: 2025-06-18" \\
+  -H "X-MCP-Toolsets: issues,repos" \\
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "tools/list"
+  }'`,
+    w1r: `HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "tools": [
+      {
+        "name": "create_issue",
+        "description": "Create a GitHub issue.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repo": {"type": "string"},
+            "title": {"type": "string"},
+            "body": {"type": "string"}
+          },
+          "required": ["repo", "title"]
+        }
+      },
+      {
+        "name": "list_issues",
+        "description": "List issues in a repository.",
+        "inputSchema": { … }
+      }
+    ]
+  }
+}`,
+    w2q: `curl -X POST https://github-mcp.example.com/mcp \\
+  -H "Authorization: Bearer $GITHUB_TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -H "Accept: application/json, text/event-stream" \\
+  -H "Mcp-Session-Id: 4f9c2e…" \\
+  -H "MCP-Protocol-Version: 2025-06-18" \\
+  -H "X-MCP-Toolsets: issues,repos" \\
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "tools/call",
+    "params": {
+      "name": "create_issue",
+      "arguments": {"repo": "acme/web", "title": "Login broken"}
+    }
+  }'`,
+    w2r: `HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "result": {
+    "content": [{"type": "text", "text": "Issue #42 created"}],
+    "isError": false
+  }
+}`
+  };
+  const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const tok = /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|((?:#|(?<![:\w])\/\/).*$)|\b(def|async|await|with|as|import|from|return|for|in|if|not|while|break)\b|\b(True|False|true|false|None|\d+)\b/gm;
+  const hl = src => {
+    let out = '', i = 0, m;
+    tok.lastIndex = 0;
+    while ((m = tok.exec(src))) {
+      out += esc(src.slice(i, m.index));
+      const cls = m[1] ? 's' : m[2] ? 'c' : m[3] ? 'k' : 'n';
+      out += '<span class="' + cls + '">' + esc(m[0]) + '</span>';
+      i = tok.lastIndex;
+    }
+    return out + esc(src.slice(i));
+  };
+  document.querySelectorAll('pre[data-code]').forEach(p => { p.innerHTML = hl(CODE[p.dataset.code]); });
+  tabs([['wt1', 'wg1'], ['wt2', 'wg2']]);
+  tabs([['ct-1', 'cp-1'], ['ct-2', 'cp-2'], ['ct-3', 'cp-3'], ['ct-4', 'cp-4']]);
+
+  document.querySelectorAll('.cpanel .seg').forEach(seg => {
+    const panel = seg.closest('.cpanel');
+    seg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      seg.querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b));
+      panel.querySelectorAll('pre[data-v], aside[data-v]').forEach(el => { el.hidden = el.dataset.v !== b.dataset.v; });
+    }));
+  });
+
+  /* ---------- context use per approach ---------- */
+  {
+    const N = n => n.toLocaleString('en-US');
+    const MAX = 5000; // same scale in every tab: full width = 5,000 tokens
+    const S = (k, t, lbl, hint) => ({ k, t, lbl, hint });
+    const BASE = [S('sys', 346, 'rules', 'Tool-use instructions the API adds'), S('def', 245, 'bash',  'Definition of the bash tool')];
+    const ask = S('user', 15, 'you', 'Your message');
+    const end = S('asst', 20, 'answer', 'Final answer');
+    const CTX = {
+      curl: [{ calls: [2, 606 + 1496], segs: [...BASE, ask, S('asst', 90, 'curl call', 'The curl command the model wrote'), S('res', 800, 'curl output', 'Full issue JSON that GitHub returns'), end] }],
+      skill: [{ calls: [3, 646 + 1476 + 1616], segs: [...BASE, S('skill', 40, 'skill list', 'Name + one-line description of each skill'), ask, S('asst', 30, 'cat', 'Call to read the skill'), S('skill', 800, 'SKILL.md', 'The whole skill file'), S('asst', 100, 'curl', 'The curl command'), S('res', 40, '#42', 'Skill tells it to keep only the issue number'), end] }],
+      cli: [{ calls: [3, 606 + 1231 + 1296], segs: [...BASE, ask, S('asst', 25, '--help', 'Call to read the help'), S('res', 600, '--help text', 'Help text of gh issue create'), S('asst', 45, 'gh', 'The real command'), S('res', 20, 'URL', 'gh prints the issue URL'), end] }],
+      mcp: [
+        { name: 'Default toolsets', calls: [2, 30361 + 30481], segs: [S('sys', 346, 'rules', 'Tool-use instructions the API adds'), S('mcp', 30000, 'GitHub tools · ~30k', 'All tool definitions from the default toolsets'), ask, S('asst', 60, 'call', 'create_issue call'), S('res', 60, 'result', 'Issue number and URL'), end] },
+        { name: 'Issues toolset only', calls: [2, 4361 + 4481], segs: [S('sys', 346, 'rules', 'Tool-use instructions the API adds'), S('mcp', 4000, 'issues tools · ~4k', 'Only the issues toolset'), ask, S('asst', 60, 'call', 'create_issue call'), S('res', 60, 'result', 'Issue number and URL'), end] }
+      ]
+    };
+    const render = (box, v) => {
+      const total = v.segs.reduce((t, x) => t + x.t, 0);
+      const over = total > MAX;
+      const small = v.segs.filter(x => x.k !== 'mcp').reduce((t, x) => t + x.t, 0);
+      const bar = box.querySelector('.tbar');
+      bar.innerHTML = v.segs.map(x => {
+        let pct = x.t / MAX * 100, cls = 'seg-' + x.k, brk = '';
+        const flex = over && x.k === 'mcp' ? '1 1 0' : `0 0 ${pct}%`;
+        if (over && x.k === 'mcp') cls += ' broken';
+        return `<div class="${cls}" style="flex: ${flex}" data-h="${x.hint}" data-t="~${N(x.t)} tokens" data-k="${x.k}" tabindex="0"></div>`;
+      }).join('');
+      box.querySelector('.total').innerHTML = `<b>${N(total)}</b> tokens in context at the end` + (over ? ' <span class="oos">· bar not to scale</span>' : '');
+      box.querySelector('.sent').textContent = `${v.calls[0]} model calls. Each call resends the whole context, so about ${N(v.calls[1])} input tokens are sent in total.`;
+    };
+    document.querySelectorAll('.ctxuse').forEach(box => {
+      const vs = CTX[box.dataset.k];
+      box.innerHTML = '<p class="clbl">Context used for this one task</p>' +
+        '<p class="total"></p>' +
+        '<div class="tbar"></div><div class="axis"><span>0</span><span>1k</span><span>2k</span><span>3k</span><span>4k</span><span>5k</span></div>' +
+        (vs.length > 1 ? '<div class="seg" role="group" aria-label="MCP setup">' + vs.map((v, i) => `<button type="button" aria-pressed="${!i}" data-i="${i}">${v.name}</button>`).join('') + '</div>' : '') +
+        '<p class="sent"></p>';
+      let cur = vs[0];
+      const draw = () => render(box, cur);
+      box.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+        box.querySelectorAll('.seg button').forEach(o => o.setAttribute('aria-pressed', o === b));
+        cur = vs[+b.dataset.i]; draw();
+      }));
+      draw();
+      new ResizeObserver(draw).observe(box);
+      const tip = document.createElement('div'); tip.className = 'ttip'; tip.hidden = true; box.append(tip);
+      const show = d => {
+        const CAT = { sys: 'Tool-use rules', def: 'Tool definition', mcp: 'MCP tool definitions', skill: 'Skill', user: 'Your message', asst: 'Model output', res: 'Tool result' };
+        tip.className = 'ttip k-' + d.dataset.k;
+        tip.innerHTML = '<span class="r"></span><span class="h"></span><span class="n"></span>';
+        tip.children[0].textContent = CAT[d.dataset.k]; tip.children[1].textContent = d.dataset.h; tip.children[2].textContent = d.dataset.t;
+        tip.hidden = false;
+        const br = box.getBoundingClientRect(), r = d.getBoundingClientRect();
+        let x = r.left + r.width / 2 - br.left - tip.offsetWidth / 2;
+        x = Math.max(0, Math.min(x, box.clientWidth - tip.offsetWidth));
+        tip.style.left = x + 'px'; tip.style.top = (r.top - br.top - tip.offsetHeight - 8) + 'px';
+      };
+      const bar = box.querySelector('.tbar');
+      bar.addEventListener('pointerover', e => { if (e.target.dataset.h) show(e.target); });
+      bar.addEventListener('focusin', e => { if (e.target.dataset.h) show(e.target); });
+      bar.addEventListener('pointerleave', () => { tip.hidden = true; });
+      bar.addEventListener('focusout', () => { tip.hidden = true; });
+    });
+  }
+
+
+  /* ---------- info boxes under the context bar ---------- */
+  {
+    const FAQ = `<div class="faq">
+      <details class="qa"><summary class="q">Why does the issues toolset take ~4,000 tokens?</summary><div class="qbody">
+        <p>Every tool sends its full definition on every call: a description with usage tips, plus a schema for each input (owner, repo, title, body, labels, assignees, milestone, state…), each with its own description. GitHub's own numbers come to about 600 tokens per tool: cutting its default from 101 to 52 tools took context from 64.6k to 30.3k tokens. The issues toolset has roughly 7 tools, so about 4,000. Some measurements are lower, so read it as the high end of 1,500 to 4,500.</p></div></details>
+      <details class="qa"><summary class="q">Why is gh's result ~20 tokens but curl's ~800?</summary><div class="qbody">
+        <p>Both make the same API call but print different things. curl prints GitHub's raw response: the whole issue object, with a dozen URLs, the author's profile, labels, reactions and timestamps. gh keeps that to itself and prints only the issue's link. A skill or an MCP server can trim the output the same way; raw curl has nothing in between.</p>
+        <div class="outs"><details class="out"><summary>gh output <span>~20 tokens</span></summary><pre class="outpre"><span class="cmd"><span class="ps">$</span> gh issue create --repo acme/web --title &quot;Login broken&quot; --body &quot;&quot;</span><span class="sep"></span><span class="res">Creating issue in acme/web
+
+https://github.com/acme/web/issues/42</span></pre></details>
+        <details class="out"><summary>curl output <span>~800 tokens</span></summary><pre class="outpre"><span class="cmd"><span class="ps">$</span> curl -s -X POST https://api.github.com/repos/acme/web/issues \
+  -H &quot;Authorization: Bearer $GITHUB_TOKEN&quot; \
+  -d &#x27;{&quot;title&quot;: &quot;Login broken&quot;}&#x27;</span><span class="sep"></span><span class="res">{
+  &quot;url&quot;: &quot;https://api.github.com/repos/acme/web/issues/42&quot;,
+  &quot;repository_url&quot;: &quot;https://api.github.com/repos/acme/web&quot;,
+  &quot;labels_url&quot;: &quot;https://api.github.com/repos/acme/web/issues/42/labels{/name}&quot;,
+  &quot;comments_url&quot;: &quot;https://api.github.com/repos/acme/web/issues/42/comments&quot;,
+  &quot;events_url&quot;: &quot;https://api.github.com/repos/acme/web/issues/42/events&quot;,
+  &quot;html_url&quot;: &quot;https://github.com/acme/web/issues/42&quot;,
+  &quot;id&quot;: 2894175320,
+  &quot;node_id&quot;: &quot;I_kwDOLk3x9c6Kc1aY&quot;,
+  &quot;number&quot;: 42,
+  &quot;title&quot;: &quot;Login broken&quot;,
+  &quot;user&quot;: {
+    &quot;login&quot;: &quot;octocat&quot;,
+    &quot;id&quot;: 583231,
+    &quot;node_id&quot;: &quot;MDQ6VXNlcjU4MzIzMQ==&quot;,
+    &quot;avatar_url&quot;: &quot;https://avatars.githubusercontent.com/u/583231?v=4&quot;,
+    &quot;gravatar_id&quot;: &quot;&quot;,
+    &quot;url&quot;: &quot;https://api.github.com/users/octocat&quot;,
+    &quot;html_url&quot;: &quot;https://github.com/octocat&quot;,
+    &quot;followers_url&quot;: &quot;https://api.github.com/users/octocat/followers&quot;,
+    &quot;following_url&quot;: &quot;https://api.github.com/users/octocat/following{/other_user}&quot;,
+    &quot;gists_url&quot;: &quot;https://api.github.com/users/octocat/gists{/gist_id}&quot;,
+    &quot;starred_url&quot;: &quot;https://api.github.com/users/octocat/starred{/owner}{/repo}&quot;,
+    &quot;subscriptions_url&quot;: &quot;https://api.github.com/users/octocat/subscriptions&quot;,
+    &quot;organizations_url&quot;: &quot;https://api.github.com/users/octocat/orgs&quot;,
+    &quot;repos_url&quot;: &quot;https://api.github.com/users/octocat/repos&quot;,
+    &quot;events_url&quot;: &quot;https://api.github.com/users/octocat/events{/privacy}&quot;,
+    &quot;received_events_url&quot;: &quot;https://api.github.com/users/octocat/received_events&quot;,
+    &quot;type&quot;: &quot;User&quot;,
+    &quot;user_view_type&quot;: &quot;public&quot;,
+    &quot;site_admin&quot;: false
+  },
+  &quot;labels&quot;: [],
+  &quot;state&quot;: &quot;open&quot;,
+  &quot;locked&quot;: false,
+  &quot;assignee&quot;: null,
+  &quot;assignees&quot;: [],
+  &quot;milestone&quot;: null,
+  &quot;comments&quot;: 0,
+  &quot;created_at&quot;: &quot;2026-12-03T22:14:08Z&quot;,
+  &quot;updated_at&quot;: &quot;2026-12-03T22:14:08Z&quot;,
+  &quot;closed_at&quot;: null,
+  &quot;author_association&quot;: &quot;OWNER&quot;,
+  &quot;type&quot;: null,
+  &quot;active_lock_reason&quot;: null,
+  &quot;sub_issues_summary&quot;: {
+    &quot;total&quot;: 0,
+    &quot;completed&quot;: 0,
+    &quot;percent_completed&quot;: 0
+  },
+  &quot;body&quot;: null,
+  &quot;closed_by&quot;: null,
+  &quot;reactions&quot;: {
+    &quot;url&quot;: &quot;https://api.github.com/repos/acme/web/issues/42/reactions&quot;,
+    &quot;total_count&quot;: 0,
+    &quot;+1&quot;: 0,
+    &quot;-1&quot;: 0,
+    &quot;laugh&quot;: 0,
+    &quot;hooray&quot;: 0,
+    &quot;confused&quot;: 0,
+    &quot;heart&quot;: 0,
+    &quot;rocket&quot;: 0,
+    &quot;eyes&quot;: 0
+  },
+  &quot;timeline_url&quot;: &quot;https://api.github.com/repos/acme/web/issues/42/timeline&quot;,
+  &quot;performed_via_github_app&quot;: null,
+  &quot;state_reason&quot;: null
+}</span></pre></details></div></div></details>
+    </div>`;
+    document.querySelector('#ways .waysfoot').insertAdjacentHTML('beforeend', FAQ);
+    const qas = [...document.querySelectorAll('.faq .qa')];
+    qas.forEach(q => q.addEventListener('toggle', () => { if (q.open) qas.forEach(o => { if (o !== q) o.open = false; }); }));
+    document.addEventListener('click', e => { if (!e.target.closest('.faq')) qas.forEach(q => q.open = false); });
+  }
+
+  /* ---------- keep text blocks aligned across the four tabs ---------- */
+  {
+    const panels = [...document.querySelectorAll('#ways .wp')];
+    const align = () => {
+      const vis = panels.find(p => !p.hidden) || panels[0];
+      const w = vis.querySelector('.wtext').clientWidth;
+      ['.find', '.pc'].forEach(sel => {
+        const els = panels.map(p => p.querySelector(sel));
+        els.forEach(e => e.style.minHeight = '');
+        const probe = document.createElement('div');
+        probe.style.cssText = `position:absolute;visibility:hidden;left:-9999px;top:0;width:${w}px`;
+        document.body.append(probe);
+        const h = Math.max(...els.map(e => { const c = e.cloneNode(true); probe.append(c); const v = c.getBoundingClientRect().height; c.remove(); return v; }));
+        probe.remove();
+        els.forEach(e => e.style.minHeight = h + 'px');
+      });
+    };
+    align();
+    new ResizeObserver(align).observe(document.querySelector('#ways'));
+  }
+}
+</script>
+</body>
+</html>

@@ -7,6 +7,7 @@ Explainer pages on topics I've studied, each a single self-contained HTML page.
 ## Pages
 
 <!-- pages:start -->
+- [MCP](https://ugne-sak.github.io/learning-pages/pages/mcp/): How agents reach external tools, and what MCP changes.
 - [Agent runtime](https://ugne-sak.github.io/learning-pages/pages/agent-runtime/): How a simple agent loop grows into a runtime.
 - [Authentication and authorization](https://ugne-sak.github.io/learning-pages/pages/authn-authz/): How apps check who you are and what you may do.
 - [Data systems](https://ugne-sak.github.io/learning-pages/pages/data-systems/): Databases, warehouses, data lakes and lakehouses.

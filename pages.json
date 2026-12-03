@@ -1,6 +1,14 @@
 {
   "pages": [
     {
+      "slug": "mcp",
+      "title": "MCP",
+      "description": "How agents reach external tools, and what MCP changes.",
+      "updated": "2026-12-03",
+      "artifact_url": "https://claude.ai/artifact/Sw73N8apZ6JADTkWvaB2Js",
+      "session": ""
+    },
+    {
       "slug": "agent-runtime",
       "title": "Agent runtime",
       "description": "How a simple agent loop grows into a runtime.",
